@@ -54,7 +54,9 @@ jobs:
       - name: 构建
         id: build
         continue-on-error: true
-        run: cmake --build build -j"$(getconf _NPROCESSORS_ONLN)" 2>&1 | tee build.log
+        run: |
+          set -o pipefail
+          cmake --build build -j"$(getconf _NPROCESSORS_ONLN)" 2>&1 | tee build.log
 
       # 把编译错误转成 GitHub annotation：annotation 匿名可读，便于维护者快速定位
       - name: 提取编译错误
@@ -75,8 +77,31 @@ jobs:
         run: exit 1
 
       - name: 单元测试（ctest）
+        id: tests
+        if: steps.build.outcome == 'success'
+        continue-on-error: true
         working-directory: build
-        run: ctest --output-on-failure
+        run: |
+          set -o pipefail
+          ctest --output-on-failure 2>&1 | tee test.log
+
+      # 把失败测试与断言输出转成 annotation（匿名可读）
+      - name: 提取测试失败
+        if: steps.tests.outcome == 'failure'
+        run: |
+          echo "### 测试失败（${{ matrix.os }} · ${{ matrix.compiler }}）" >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          grep -E 'Failed|失败数|Assertion|error:|not found|dyld' build/test.log | head -40 >> "$GITHUB_STEP_SUMMARY" || true
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          grep -E 'Test +#[0-9]+: .*Failed' build/test.log | head -12 | while IFS= read -r l; do
+            echo "::error title=ctest::$l"
+          done
+          echo "--- 第一个失败块的上下文 ---"
+          grep -A15 -E 'Test +#[0-9]+: .*Failed' build/test.log | head -60
+
+      - name: 测试结果检查
+        if: steps.tests.outcome == 'failure'
+        run: exit 1
 
       - name: Windows 分支静态检查
         if: runner.os == 'Linux'

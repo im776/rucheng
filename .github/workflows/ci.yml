@@ -1,5 +1,8 @@
 name: CI
 
+# 主 CI：Linux(gcc/clang) + ASan/UBSan，全部为强制检查。
+# macOS 由于 GitHub 免费额度下运行器经常长时间排队，单独放在 macos.yml（手动/定时触发）。
+
 on:
   push:
     branches: [main, master]
@@ -16,7 +19,6 @@ jobs:
     name: ${{ matrix.os }} · ${{ matrix.compiler }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
-    continue-on-error: ${{ matrix.advisory == true }}
     strategy:
       fail-fast: false
       matrix:
@@ -25,21 +27,10 @@ jobs:
             compiler: gcc
             cc: gcc
             cxx: g++
-            advisory: false
           - os: ubuntu-latest
             compiler: clang
             cc: clang
             cxx: clang++
-            advisory: false
-          # macOS 运行器在免费额度下经常长时间排队甚至分配不到机器
-          # （"The job was not acquired by Runner of type hosted"）。
-          # 因此降级为「参考性检查」：失败不阻断 CI，但仍然会跑、会显示结果。
-          # 等有可用运行器、确认 macOS 测试全绿后，把 advisory 改回 false 即可恢复强制。
-          - os: macos-13
-            compiler: clang
-            cc: clang
-            cxx: clang++
-            advisory: true
 
     steps:
       - uses: actions/checkout@v4

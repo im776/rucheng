@@ -1,0 +1,50 @@
+# NOTICE
+
+如承 (Rucheng) — a local AI coding agent core written in C++20.
+
+Copyright 2026 王承 (Wang Cheng)
+
+This product includes software developed by third parties:
+
+## libcurl
+
+- Website: https://curl.se/
+- License: curl license (MIT/X derivate)
+- Usage: HTTP/HTTPS transport, SSE streaming
+- Note: shipped builds link the system `libcurl.so.4`; the library itself is not
+  vendored in this repository.
+
+## nlohmann/json
+
+- Website: https://github.com/nlohmann/json
+- License: MIT
+- Usage: JSON parsing/serialization throughout the project
+- Note: only the header `json.hpp` is required; it is fetched by
+  `scripts/setup_deps.sh` and is not vendored in this repository.
+
+## GNU readline (optional, disabled by default)
+
+- Website: https://tiswww.case.edu/php/chet/readline/rltop.html
+- License: **GPL-3.0**
+- Usage: interactive line editing and history
+- **Not linked by default.** This project is distributed under Apache-2.0 and
+  readline is GPL-3.0, so readline stays off unless you explicitly enable it:
+
+  ```bash
+  cmake -S . -B build -DRUCHENG_USE_READLINE=ON
+  ```
+
+  If you enable it, **your built binary becomes subject to GPL-3.0** because of
+  the combined-work rule. Without it, the CLI falls back to plain `std::getline`
+  (no arrow-key history), and the distributed artifacts stay Apache-2.0 clean.
+
+## Skill packages
+
+Everything under `skills/` is original content of this project, licensed under
+Apache-2.0 together with the rest of the source.
+
+## Test doubles
+
+`tests/stub_server.py` and `tests/mcp_server_stub.py` are original test doubles
+used only by the test suites; they speak the same protocols as the real services
+but contain no third-party code.

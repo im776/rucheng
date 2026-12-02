@@ -1,0 +1,37 @@
+# 构建产物
+build/
+*.o
+*.a
+compile_commands.json
+CMakeCache.txt
+CMakeFiles/
+
+# 依赖缓存（由 scripts/setup_deps.sh 生成，不入库）
+third_party/
+*.deb
+
+# 本地密钥与配置（务必不要提交）
+config.json
+.env
+
+# 运行时产物：日志、审计、会话、命令历史
+.agent_audit.log
+.agent_web.log
+.agent_history
+.agent_sessions/
+session.json
+web.out
+
+# 干净备份 / 发布包产物
+dist/
+
+# 个人草稿（不属于项目代码）
+.scratch/
+/kaljf.cpp
+
+# 本机编辑器配置（每人不同，读 .vscode 的说明自行生成）
+.vscode/
+
+# 系统 / 编辑器杂项
+.DS_Store
+*.swp

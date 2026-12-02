@@ -1,0 +1,61 @@
+# CHANGELOG
+
+## v0.4.0 — 首个开源版本
+
+如承 (Rucheng)：一个 C++20 写的本地 AI 编码 Agent 内核（库 + CLI + 内嵌 Web UI）。
+
+### 核心
+
+- **Agent 循环**：模型 → 工具调用 → 结果回灌 → 最终回答，最多 N 轮（可配）
+- **可自定义**：`base_url` / 模型 / 系统提示词 / 搜索源 / 技能目录，CLI、配置文件、代码三种入口
+- **17 个服务商预置**：DeepSeek、OpenAI、Gemini、智谱、通义、Kimi、硅基流动、OpenRouter、
+  火山方舟、Groq、Mistral、xAI、Ollama、LM Studio、vLLM 等（均可自定义 `base_url`）
+- **流式输出**：SSE 增量解析，正文与思维链分流；网关忽略 `stream` 时自动回落整包解析
+- **重试退避**：网络错误与 429/5xx 指数退避
+- **上下文裁剪 + token 用量**：按字符阈值裁剪最老历史，每轮显示用量
+
+### 工具与权限
+
+- 工具：`read_file`（批量/按行分段）、`write_file`（批量）、`edit_file`（定点替换）、
+  `list_dir`、`run_command`（批量/顺序）、`web_search`（多关键词）、`update_plan`、
+  `use_skill`、MCP 远端工具
+- **四级权限**：只读自动放行 / 写执行联网需 AI 自确认 / 隐藏文件写入需用户认证 /
+  高危命令永不执行；全量审计日志
+- 执行器硬约束：工作目录锁定、超时杀进程组、输出上限、环境变量脱敏（KEY/TOKEN/SECRET 不外泄）
+- 同一轮内只读调用并行执行，写操作保持串行
+
+### 智能体能力
+
+- **任务规划**：多步任务维护任务清单，实时更新状态
+- **技能系统**：`skills/<name>/SKILL.md`，按需 `use_skill` 加载；内置 6 个技能，
+  其中 `skill-creator` 是元技能，可让 Agent 自己创建技能
+- **MCP**：stdio + JSON-RPC 客户端，自动发现并注册外部工具
+- **多模态**：图片以 base64 data URL 内联（png/jpg/webp/gif）
+- **思考模式**：解析 `reasoning_content`，含「带 tools 时必须回传」的协议要求
+
+### Web UI
+
+- C++ 内嵌 HTTP 服务，前端单文件零依赖
+- Markdown 渲染（含表格、语法高亮、代码折叠复制）、工具卡片、任务清单、思考过程折叠
+- 会话持久化与刷新重放、服务商热切换、运行期设置面板、中/英双语
+- 出错时给分类诊断（auth/balance/rate_limit/not_found/upstream/network）+ 一键查看日志
+
+### 工程质量
+
+- 10 套单元测试（权限分类、执行器、批量、服务商、中断、多模态、规划、UTF-8、MCP、技能）
+- `scripts/check_win32.sh`：用桩头文件对 Windows 分支做静态语法/类型检查
+- 平台差异全部收敛在 `platform.hpp`（POSIX / Win32 双实现）
+- 无 root 环境下的依赖获取（`apt-get download` + `dpkg-deb -x`）
+
+### 已修复的重要问题
+
+- **崩溃修复**：会话标题按字节截断导致非法 UTF-8，`json.dump` 抛异常使整个 Web 服务
+  SIGABRT（`tests/utf8_test.cpp` 覆盖每一个字节长度）
+- **权限绕过修复**：`find -delete`/`-exec` 误判为只读、`git config` 写入误判为只读、
+  引号拼接命令名绕过黑名单
+
+### 许可
+
+- 以 **Apache-2.0** 发布
+- GNU readline 为 GPL-3.0，**默认关闭**（`-DRUCHENG_USE_READLINE=ON` 可开启，
+  开启后你的构建产物受 GPL-3.0 约束），详见 `NOTICE`

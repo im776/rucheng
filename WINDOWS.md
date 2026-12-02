@@ -90,3 +90,13 @@ CMake 已自动处理 Windows 差异：链接 `ws2_32`、定义 `NOMINMAX` / `WI
 .\build\rucheng.exe --show-config                      # 配置
 .\build\rucheng.exe --web 8787                         # 监听 + 前端
 ```
+
+## CI 中 macOS 的状态
+
+`macos-13 · clang` 目前标记为 **advisory（参考性检查）**：
+
+- 失败不会让 CI 变红，但仍会运行并显示结果
+- 原因：GitHub 免费额度下 macOS 运行器经常长时间排队，甚至分配不到机器
+  （`The job was not acquired by Runner of type hosted`），与代码质量无关
+- 一旦确认 macOS 测试稳定通过，在 `.github/workflows/ci.yml` 里把该矩阵项的
+  `advisory: true` 改成 `false` 即可恢复强制检查

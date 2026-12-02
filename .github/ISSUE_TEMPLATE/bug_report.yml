@@ -1,0 +1,68 @@
+name: Bug report
+description: 报告一个缺陷（请先搜索是否有同类 issue）
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        感谢反馈。请尽量把下面填全——尤其**错误日志**与**复现步骤**，
+        这决定了我们能不能定位问题（项目有分类诊断体系，日志里通常已有原因）。
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: 发生了什么
+      description: 预期行为 vs 实际行为
+      placeholder: 我期望……但实际……
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: 复现步骤
+      placeholder: |
+        1. 执行 …
+        2. 输入 …
+        3. 出现 …
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: 相关日志
+      description: |
+        Web UI 用户：点右上角"出错"胶囊 → 查看日志 → 复制；
+        CLI 用户：贴 `.agent_web.log` / 终端输出。
+        **请自行隐去 API key。**
+      render: text
+    validations:
+      required: false
+  - type: input
+    id: version
+    attributes:
+      label: 版本
+      placeholder: v0.4.0（`./build/rucheng --show-config` 可看）
+    validations:
+      required: true
+  - type: dropdown
+    id: os
+    attributes:
+      label: 系统
+      options: [Linux, macOS, Windows, 其他]
+    validations:
+      required: true
+  - type: dropdown
+    id: provider
+    attributes:
+      label: 模型服务商
+      options: [DeepSeek, OpenAI, Ollama/本地, 其他中转, 不确定]
+    validations:
+      required: false
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: 自查
+      options:
+        - label: 我确认日志里不包含我的 API key 或私人会话内容
+          required: true
+        - label: 我搜索过现有 issue，没有重复
+          required: true

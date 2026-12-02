@@ -1,0 +1,43 @@
+name: Feature request
+description: 提一个新功能或改进想法
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: 你遇到的问题
+      description: 描述场景，而不是直接给方案
+      placeholder: 我在……的时候，因为……很不方便
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: 你希望怎么做
+      placeholder: 如果有具体设计更好，比如新的工具参数、CLI 参数名
+    validations:
+      required: false
+  - type: dropdown
+    id: area
+    attributes:
+      label: 涉及模块
+      multiple: true
+      options:
+        - Agent 循环 / 工具
+        - 权限与安全
+        - 搜索
+        - 技能（Skills）
+        - MCP
+        - Web UI
+        - 服务商 / 模型适配
+        - 构建与打包
+        - 文档
+    validations:
+      required: false
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: 自查
+      options:
+        - label: 我搜索过现有 issue / discussions，没有重复
+          required: true

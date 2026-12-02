@@ -16,9 +16,7 @@ git clone <repo> && cd rucheng
 
 ```bash
 ./scripts/build.sh                          # 必须零警告
-./build/policy_test && ./build/shell_exec_test && ./build/batch_test \
-  && ./build/provider_test && ./build/interrupt_test && ./build/vision_test \
-  && ./build/plan_test && ./build/utf8_test && ./build/mcp_test && ./build/skills_test
+cd build && ctest --output-on-failure     # 11 项：10 套单测 + MCP 桩联调
 ./scripts/check_win32.sh                    # 若改动了 platform/interrupt
 ```
 

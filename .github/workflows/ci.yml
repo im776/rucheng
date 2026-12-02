@@ -1,0 +1,100 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-test:
+    name: ${{ matrix.os }} · ${{ matrix.compiler }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            compiler: gcc
+            cc: gcc
+            cxx: g++
+          - os: ubuntu-latest
+            compiler: clang
+            cc: clang
+            cxx: clang++
+          - os: macos-latest
+            compiler: clang
+            cc: clang
+            cxx: clang++
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 安装依赖（curl / nlohmann-json）
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libcurl4-openssl-dev nlohmann-json3-dev
+
+      - name: 安装依赖（macOS）
+        if: runner.os == 'macOS'
+        run: brew install curl nlohmann-json
+
+      - name: 配置
+        env:
+          CC: ${{ matrix.cc }}
+          CXX: ${{ matrix.cxx }}
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+
+      - name: 构建（要求零警告）
+        run: cmake --build build -j"$(getconf _NPROCESSORS_ONLN)"
+
+      - name: 单元测试（ctest）
+        working-directory: build
+        run: ctest --output-on-failure
+
+      - name: Windows 分支静态检查
+        if: runner.os == 'Linux'
+        run: ./scripts/check_win32.sh
+
+      - name: CLI 冒烟测试（无 key 场景）
+        run: |
+          ./build/rucheng --show-config
+          ./build/rucheng --help > /dev/null
+          ./build/rucheng --prompt "hi" || test $? -eq 2   # 无 key 应退出码 2
+
+      - name: 无密钥泄漏检查
+        run: |
+          if grep -rInE 'sk-[a-zA-Z0-9]{20,}' --include='*.cpp' --include='*.hpp' \
+               --include='*.json' --include='*.md' --include='*.py' . | grep -v 'sk-fake\|sk-xxx\|sk-\.\.\.'; then
+            echo "::error::检测到疑似 API key"
+            exit 1
+          fi
+
+  sanitizers:
+    name: ASan + UBSan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: 安装依赖
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libcurl4-openssl-dev nlohmann-json3-dev
+      - name: 配置（开启 sanitizers）
+        run: |
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug \
+            -DCMAKE_CXX_FLAGS="-fsanitize=address,undefined -fno-omit-frame-pointer" \
+            -DCMAKE_EXE_LINKER_FLAGS="-fsanitize=address,undefined"
+      - name: 构建
+        run: cmake --build build -j"$(nproc)"
+      - name: 测试
+        working-directory: build
+        env:
+          ASAN_OPTIONS: detect_leaks=0
+          UBSAN_OPTIONS: print_stacktrace=1:halt_on_error=1
+        run: ctest --output-on-failure

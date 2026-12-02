@@ -2,6 +2,11 @@
 
 [中文文档](README.md) · **English**
 
+[![CI](https://github.com/OWNER/REPO/actions/workflows/ci.yml/badge.svg)](https://github.com/OWNER/REPO/actions/workflows/ci.yml)
+[![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
+[![C++](https://img.shields.io/badge/C%2B%2B-20-00599C.svg)]()
+[![Dependencies](https://img.shields.io/badge/deps-libcurl%20%2B%20nlohmann--json-green.svg)]()
+
 A C++20 Agent core: the `agent_core` static library plus a CLI. **Base URL, model, system prompt, search source and skills are all configurable** — use it as a command-line tool or embed it into another C++ program.
 
 The built-in persona is **Rucheng** (如承) — a senior software engineer as your coding partner: writes and reads code, debugs, and verifies results by actually running them. To change the persona, edit `system_prompt` only (`config.json` or `--system-prompt`).

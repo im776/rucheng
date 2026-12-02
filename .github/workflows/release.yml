@@ -1,0 +1,67 @@
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      version:
+        description: '版本号（如 0.4.0）'
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: 构建发布包
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 安装依赖
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libcurl4-openssl-dev nlohmann-json3-dev
+
+      - name: 构建并测试
+        run: |
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+          cmake --build build -j"$(nproc)"
+          cd build && ctest --output-on-failure
+
+      - name: 生成源码包
+        id: pkg
+        run: |
+          VERSION="${{ github.event.inputs.version }}"
+          if [ -z "$VERSION" ]; then VERSION="${GITHUB_REF_NAME#v}"; fi
+          ./scripts/package_release.sh "$VERSION"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          ls -l dist/
+
+      - name: 打包 Linux x86_64 二进制
+        run: |
+          VERSION="${{ steps.pkg.outputs.version }}"
+          mkdir -p release
+          cp build/rucheng release/rucheng-linux-x86_64
+          cp dist/*.tar.gz release/
+          cd release && sha256sum * > SHA256SUMS && cat SHA256SUMS
+
+      - name: 创建 Release
+        uses: softprops/action-gh-release@v2
+        with:
+          name: 如承 (Rucheng) v${{ steps.pkg.outputs.version }}
+          tag_name: ${{ github.ref_name }}
+          generate_release_notes: true
+          body: |
+            如承 (Rucheng) v${{ steps.pkg.outputs.version }}
+
+            C++20 本地 AI 编码 Agent 内核：库 + CLI + 内嵌 Web UI。
+
+            - 下载 `rucheng-*-src.tar.gz` 后：`./scripts/setup_deps.sh && ./scripts/build.sh`
+            - Linux 二进制需系统 `libcurl.so.4`（默认不链接 GPL 的 readline）
+            - 完整说明见 [README](README.md) / [README.en](README.en.md)
+            - 许可证：Apache-2.0（readline 为 GPL 可选依赖，默认关闭）
+          files: |
+            release/*
+          fail_on_unmatched_files: true

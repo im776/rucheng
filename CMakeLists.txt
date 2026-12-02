@@ -13,21 +13,36 @@ endif()
 # ---------------------------------------------------------------------------
 set(SYSROOT "${CMAKE_SOURCE_DIR}/third_party/sysroot/usr")
 
-if(NOT EXISTS "${SYSROOT}/include/nlohmann/json.hpp")
-  message(FATAL_ERROR "缺少 nlohmann/json.hpp，请先运行 scripts/setup_deps.sh")
+# ---------------------------------------------------------------------------
+# 依赖探测：优先用仓库内的 third_party/sysroot（无 root 环境、脚本生成），
+#          找不到就回退到系统安装的依赖（CI / 有 root 的环境 / 发行版打包）。
+# ---------------------------------------------------------------------------
+find_path(NLOHMANN_JSON_INCLUDE nlohmann/json.hpp
+  HINTS "${SYSROOT}/include" /usr/include /usr/local/include /opt/homebrew/include)
+if(NOT NLOHMANN_JSON_INCLUDE)
+  message(FATAL_ERROR
+    "找不到 nlohmann/json.hpp。二选一：\n"
+    "  1) 无 root 环境：运行 ./scripts/setup_deps.sh（下载并解包到 third_party/sysroot）\n"
+    "  2) 有 root 环境：apt install nlohmann-json3-dev  或  vcpkg install nlohmann-json")
 endif()
 
-# libcurl 库：优先共享库 soname，运行期由系统 libcurl.so.4 提供
+find_path(CURL_INCLUDE_DIR curl/curl.h
+  HINTS "${SYSROOT}/include/x86_64-linux-gnu" "${SYSROOT}/include"
+        /usr/include/x86_64-linux-gnu /usr/include /usr/local/include)
 find_library(CURL_LIB
-  NAMES curl.so.4 libcurl.so.4 libcurl.so
-  HINTS
-    "${SYSROOT}/lib/x86_64-linux-gnu"
-    "/usr/lib/x86_64-linux-gnu"
-)
-if(NOT CURL_LIB)
-  message(FATAL_ERROR "找不到 libcurl，请检查 /usr/lib/x86_64-linux-gnu/libcurl.so.4")
+  NAMES curl.so.4 libcurl.so.4 curl libcurl
+  HINTS "${SYSROOT}/lib/x86_64-linux-gnu" /usr/lib/x86_64-linux-gnu /usr/lib /usr/local/lib)
+if(NOT CURL_LIB OR NOT CURL_INCLUDE_DIR)
+  message(FATAL_ERROR
+    "找不到 libcurl。二选一：\n"
+    "  1) 无 root 环境：运行 ./scripts/setup_deps.sh\n"
+    "  2) 有 root 环境：apt install libcurl4-openssl-dev  或  vcpkg install curl")
 endif()
-message(STATUS "libcurl -> ${CURL_LIB}")
+
+get_filename_component(_dep_origin "${NLOHMANN_JSON_INCLUDE}" DIRECTORY)
+message(STATUS "nlohmann/json -> ${NLOHMANN_JSON_INCLUDE}")
+message(STATUS "libcurl       -> ${CURL_LIB}")
+message(STATUS "libcurl 头文件 -> ${CURL_INCLUDE_DIR}")
 
 # ---------------------------------------------------------------------------
 # 核心库：agent_core（可被其他 CMake 工程直接 link 复用）
@@ -52,8 +67,8 @@ add_library(agent_core STATIC
 )
 target_include_directories(agent_core PUBLIC
   "${CMAKE_SOURCE_DIR}/include"
-  "${SYSROOT}/include"
-  "${SYSROOT}/include/x86_64-linux-gnu"
+  "${NLOHMANN_JSON_INCLUDE}"
+  "${CURL_INCLUDE_DIR}"
 )
 target_link_libraries(agent_core PUBLIC ${CURL_LIB})
 
@@ -81,9 +96,12 @@ endif()
 option(RUCHENG_USE_READLINE "启用 GNU readline 行编辑（GPL-3.0，会传染你的构建产物）" OFF)
 find_library(READLINE_LIB NAMES readline.so.8 libreadline.so.8 readline
   HINTS "${SYSROOT}/lib/x86_64-linux-gnu" "/usr/lib/x86_64-linux-gnu")
-if(RUCHENG_USE_READLINE AND NOT WIN32 AND EXISTS "${SYSROOT}/include/readline/readline.h" AND READLINE_LIB)
+find_path(READLINE_INCLUDE_DIR readline/readline.h
+  HINTS "${SYSROOT}/include" /usr/include /usr/local/include)
+if(RUCHENG_USE_READLINE AND NOT WIN32 AND READLINE_INCLUDE_DIR AND READLINE_LIB)
   message(WARNING "已启用 readline（GPL-3.0）：你分发的二进制需遵循 GPL-3.0")
   message(STATUS "readline -> ${READLINE_LIB}")
+  target_include_directories(agent_core PUBLIC "${READLINE_INCLUDE_DIR}")
   target_compile_definitions(agent_core PUBLIC HAVE_READLINE=1)
   target_link_libraries(agent_core PUBLIC ${READLINE_LIB})
 else()
@@ -153,3 +171,20 @@ target_link_libraries(mcp_test PRIVATE agent_core)
 
 add_executable(skills_test tests/skills_test.cpp)
 target_link_libraries(skills_test PRIVATE agent_core)
+
+# ---------------------------------------------------------------------------
+# 测试：ctest 一条命令跑完全部 10 套
+# ---------------------------------------------------------------------------
+enable_testing()
+foreach(test_name policy_test shell_exec_test batch_test provider_test interrupt_test
+                  vision_test plan_test utf8_test mcp_test skills_test)
+  if(TARGET ${test_name})
+    add_test(NAME ${test_name} COMMAND ${test_name}
+             WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}")
+    set_tests_properties(${test_name} PROPERTIES TIMEOUT 120)
+  endif()
+endforeach()
+# mcp_test 需要桩服务端路径
+add_test(NAME mcp_test_with_stub
+         COMMAND mcp_test "${CMAKE_SOURCE_DIR}/tests/mcp_server_stub.py"
+         WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}")

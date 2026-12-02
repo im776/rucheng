@@ -27,9 +27,12 @@ INCLUDE=(
   CONTRIBUTING.md
   LICENSE
   NOTICE
+  SECURITY.md
+  .gitattributes
+  .github
   .gitignore
   config.example.json
-  include src web skills examples tests scripts .vscode
+  include src web skills examples tests scripts
 )
 
 for item in "${INCLUDE[@]}"; do

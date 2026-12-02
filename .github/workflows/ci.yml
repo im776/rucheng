@@ -51,8 +51,28 @@ jobs:
           CXX: ${{ matrix.cxx }}
         run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
 
-      - name: 构建（要求零警告）
-        run: cmake --build build -j"$(getconf _NPROCESSORS_ONLN)"
+      - name: 构建
+        id: build
+        continue-on-error: true
+        run: cmake --build build -j"$(getconf _NPROCESSORS_ONLN)" 2>&1 | tee build.log
+
+      # 把编译错误转成 GitHub annotation：annotation 匿名可读，便于维护者快速定位
+      - name: 提取编译错误
+        if: steps.build.outcome == 'failure'
+        run: |
+          echo "### 构建失败：编译器输出（前 30 条）" >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          grep -E 'error:|Error|fatal error|undefined reference|ld: ' build.log | head -30 >> "$GITHUB_STEP_SUMMARY" || true
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          grep -E 'error:|fatal error|undefined reference' build.log | head -15 | while IFS= read -r line; do
+            echo "::error title=build::$line"
+          done
+          echo "--- 完整错误片段 ---"
+          grep -B2 -A6 -E 'error:' build.log | head -60
+
+      - name: 构建结果检查
+        if: steps.build.outcome == 'failure'
+        run: exit 1
 
       - name: 单元测试（ctest）
         working-directory: build

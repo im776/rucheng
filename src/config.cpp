@@ -8,6 +8,8 @@
 #include <sstream>
 
 #include "agent/http_client.hpp"
+#include <vector>
+#include <cctype>
 
 namespace agent {
 namespace {

@@ -6,6 +6,8 @@
 #include <mutex>
 
 #include "agent/interrupt.hpp"
+#include <vector>
+#include <cstring>
 
 namespace agent {
 namespace {

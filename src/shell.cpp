@@ -10,6 +10,8 @@
 
 #include "agent/interrupt.hpp"
 #include "agent/platform.hpp"
+#include <map>
+#include <cstdio>
 
 namespace fs = std::filesystem;
 

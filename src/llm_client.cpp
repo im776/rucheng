@@ -5,6 +5,8 @@
 #include <chrono>
 #include <thread>
 #include <utility>
+#include <vector>
+#include <algorithm>
 
 namespace agent {
 namespace {

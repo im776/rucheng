@@ -5,6 +5,8 @@
 #include <cstring>
 
 #include "agent/http_client.hpp"
+#include <vector>
+#include <cstdlib>
 
 namespace agent {
 namespace {

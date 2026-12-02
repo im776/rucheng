@@ -315,6 +315,11 @@ std::string homeDir() {
 
 #include <cctype>
 #include <chrono>
+#include <map>
+#include <ctime>
+#include <cstdint>
+#include <cerrno>
+#include <algorithm>
 
 extern char** environ;
 

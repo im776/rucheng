@@ -1,6 +1,7 @@
 #include "agent/plan.hpp"
 
 #include <sstream>
+#include <vector>
 
 namespace agent {
 namespace {

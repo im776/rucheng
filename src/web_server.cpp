@@ -23,6 +23,7 @@
 #include "agent/platform.hpp"
 #include "agent/plan.hpp"
 #include "agent/skills.hpp"
+#include <cctype>
 
 namespace fs = std::filesystem;
 

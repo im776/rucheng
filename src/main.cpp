@@ -15,6 +15,7 @@
 #ifdef HAVE_READLINE
 #include <readline/history.h>
 #include <readline/readline.h>
+#include <vector>
 #endif
 
 namespace {

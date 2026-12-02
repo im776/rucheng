@@ -5,6 +5,10 @@
 #include <chrono>
 #include <cstring>
 #include <sstream>
+#include <vector>
+#include <mutex>
+#include <memory>
+#include <algorithm>
 
 namespace agent {
 namespace {

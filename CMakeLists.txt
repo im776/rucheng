@@ -18,7 +18,8 @@ set(SYSROOT "${CMAKE_SOURCE_DIR}/third_party/sysroot/usr")
 #          找不到就回退到系统安装的依赖（CI / 有 root 的环境 / 发行版打包）。
 # ---------------------------------------------------------------------------
 find_path(NLOHMANN_JSON_INCLUDE nlohmann/json.hpp
-  HINTS "${SYSROOT}/include" /usr/include /usr/local/include /opt/homebrew/include)
+  HINTS "${SYSROOT}/include" /usr/include /usr/local/include
+        /opt/homebrew/include /opt/homebrew/opt/nlohmann-json/include)
 if(NOT NLOHMANN_JSON_INCLUDE)
   message(FATAL_ERROR
     "找不到 nlohmann/json.hpp。二选一：\n"
@@ -28,10 +29,12 @@ endif()
 
 find_path(CURL_INCLUDE_DIR curl/curl.h
   HINTS "${SYSROOT}/include/x86_64-linux-gnu" "${SYSROOT}/include"
-        /usr/include/x86_64-linux-gnu /usr/include /usr/local/include)
+        /usr/include/x86_64-linux-gnu /usr/include /usr/local/include
+        /opt/homebrew/include /opt/homebrew/opt/curl/include)
 find_library(CURL_LIB
   NAMES curl.so.4 libcurl.so.4 curl libcurl
-  HINTS "${SYSROOT}/lib/x86_64-linux-gnu" /usr/lib/x86_64-linux-gnu /usr/lib /usr/local/lib)
+  HINTS "${SYSROOT}/lib/x86_64-linux-gnu" /usr/lib/x86_64-linux-gnu /usr/lib /usr/local/lib
+        /opt/homebrew/lib /opt/homebrew/opt/curl/lib)
 if(NOT CURL_LIB OR NOT CURL_INCLUDE_DIR)
   message(FATAL_ERROR
     "找不到 libcurl。二选一：\n"

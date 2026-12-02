@@ -27,7 +27,9 @@ jobs:
             compiler: clang
             cc: clang
             cxx: clang++
-          - os: macos-latest
+          # macos-latest 是 arm64 池，容量紧张时常排队失败（"not acquired by Runner"）；
+          # macos-13 是 x86_64 池，可用性更稳。两者可都保留，用 allow-failure 区分优先级。
+          - os: macos-13
             compiler: clang
             cc: clang
             cxx: clang++

@@ -185,6 +185,10 @@ export DEEPSEEK_API_KEY="sk-..."   # 换成你自己的 key
 ### 流式输出与重试
 
 - 默认开启 SSE 流式：模型逐字返回、边收边打印；`--no-stream` 可关
+- **工具调用也流式**：模型还在生成工具参数时就能看到进度
+  - CLI：`[工具生成中] #1 write_file … 616 字节`（原地刷新，限流 120ms）
+  - Web UI：虚线「生成中…」卡片 → 实时字节数 + 流动进度条，参数生成完自动变成正式工具卡片
+  - 长参数场景（写几百行文件）不再出现"界面卡住"的错觉
 - 网络错误与 429/5xx 自动重试（指数退避）：`max_retries`（默认 3）、`retry_base_ms`（默认 800）
 - 若网关忽略 `stream=true` 直接返回整包 JSON，客户端会自动回落解析
 
@@ -262,7 +266,7 @@ C++ 二进制自己起 HTTP 服务，前端是单文件 `web/index.html`（无�
 | --- | --- | --- |
 | GET | `/` | 单页前端 |
 | GET | `/api/config` | 服务商列表、当前模型、工具、计划、用量、历史条数 |
-| POST | `/api/chat` | 对话，返回 **SSE** 流：`delta`（文本增量）/ `tool`（工具调用）/ `plan`（计划变更）/ `done`（用量）/ `error` |
+| POST | `/api/chat` | 对话，返回 **SSE** 流：`delta`（文本增量）/ `reasoning`（思维链增量）/ `tool_delta`（工具参数生成中，含 `name` 与 `bytes`）/ `tool`（工具执行完成）/ `plan`（计划变更）/ `done`（用量）/ `error` |
 | POST | `/api/settings` | 运行期改设置：`base_url`/`api_key`/`path`（自定义端点）、模型、温度、输出上限、流式、搜索源、提示词 |
 | POST | `/api/test` | 探测任意 OpenAI 兼容端点是否可用（GET `{base_url}/models`），返回 ok/status/message |
 | POST | `/api/provider` | 切换服务商 `{"provider":"ollama"}` |
@@ -608,11 +612,13 @@ tests/shell_exec_test.cpp      执行器边界测试（超时/截断/脱敏/退�
 
 ## 已知限制
 
-- 未实现流式输出（`stream: false`），长回答要等完整响应。
-- Bing 抓取依赖页面结构，若改版或被风控会解析失败（探针可直接看出）。
-- 命令分级是基于文本的启发式判定（不解析引号/变量展开），例如 `"a; rm x"` 这类拼接会保守降级，但刻意构造的绕过仍需人工复核；`--allow-high` 会把这道闸门整体打开。
-- 上下文不自动裁剪，长对话会持续吃 token。
-- 无 root，新增系统库仍走 `scripts/setup_deps.sh` 的解包路线。
+- **命令分级是文本启发式**：不解析引号与变量展开，刻意构造的绕过（`bash -c "$(…)"`）仍可能骗过判定；`--allow-high` 会整道闸门打开。真隔离需内核级沙箱（Landlock），属待办。
+- **尚无内核沙箱**：文件写入与命令执行靠路径校验 + 进程组终止 + 超时 + 输出上限约束，不是内核强制。
+- **Bing 抓取依赖页面结构**：改版或被风控会解析失败（`./build/search_probe` 可直接看出）。
+- **单进程会话**：会话状态在进程内，多标签并发会串行化，不适合多人共用。
+- **上下文裁剪按字符估算**：不是精确 token 计数，极端情况下会多裁或少裁。
+- **无 root 环境的依赖获取**：新增系统库仍走 `scripts/setup_deps.sh` 的 `apt-get download` + `dpkg-deb -x` 路线。
+- **macOS CI 为参考性检查**：独立工作流 `macos.yml`（手动/每周），不阻断主 CI；原因见 `WINDOWS.md`。
 
 ## 许可证
 

@@ -167,6 +167,20 @@
   }
   .codeblock.collapsed .fold { display: block; }
 
+  /* 工具调用生成中（参数还在流式到达） */
+  .tool.pending { border-style: dashed; background: #fbfcff; }
+  .tool.pending .head { background: transparent; }
+  .tool.pending .name { color: var(--accent-strong); }
+  .tool.pending .tag { border-color: var(--accent); color: var(--accent-strong); }
+  .tool.pending .bar {
+    height: 2px; background: var(--accent-soft); overflow: hidden; margin-top: 2px;
+  }
+  .tool.pending .bar > i {
+    display: block; height: 100%; width: 30%; background: var(--accent);
+    animation: tslide 1.1s ease-in-out infinite;
+  }
+  @keyframes tslide { 0% { transform: translateX(-100%) } 100% { transform: translateX(340%) } }
+
   /* 思考过程 */
   .think { border: 1px dashed var(--border-strong); border-radius: var(--radius);
            background: #fbfcff; margin: 8px 0; overflow: hidden; }
@@ -1158,6 +1172,30 @@ function addToolCard(name, argsText) {
   return el;
 }
 
+// 工具调用参数流式生成中的占位卡片（同名复用，完成后被真正的工具卡片替换）
+const pendingCards = new Map();
+
+function upsertPendingTool(info) {
+  const name = info.name || ('tool#' + (info.index + 1));
+  let card = pendingCards.get(name);
+  if (!card || !card.isConnected) {
+    card = document.createElement('div');
+    card.className = 'tool pending';
+    card.innerHTML = `<div class="head">
+        <span class="name">${escapeHtml(name)}</span>
+        <span class="tag">生成中…</span>
+        <span class="grow"></span>
+        <span style="color:var(--text-3);font-size:12px" data-bytes></span>
+      </div>
+      <div class="bar"><i></i></div>`;
+    thread.appendChild(card);
+    pendingCards.set(name, card);
+    scrollBottom();
+  }
+  const bytes = card.querySelector('[data-bytes]');
+  if (bytes) bytes.textContent = (info.bytes || 0) + ' 字节';
+}
+
 function addPlanCard(render) {
   if (!render || render.indexOf('暂无计划') === 0) return;
   const lines = render.split('\n').filter(l => l.trim());
@@ -1515,13 +1553,25 @@ async function sendMessage(text, images) {
           if (!answerStarted && reasoning) collapseThinking();
           buffer += payload.text || '';
           schedulePaint();
+        } else if (ev === 'tool_delta') {
+          upsertPendingTool(payload);
         } else if (ev === 'tool') {
           state.toolCalls++;
           updateUsage();
-          const card = addToolCard(payload.name, payload.args || '');
-          const tag = card.querySelector('.tag');
-          tag.textContent = '已完成';
-          card.querySelector('[data-result]').textContent = payload.result || '(无输出)';
+          // 如果这个工具调用之前有 pending 卡片，复用它而不是重复插入
+          let card = pendingCards.get(payload.name);
+          if (card && card.isConnected) {
+            card.classList.remove('pending');
+            card.querySelector('.bar')?.remove();
+            card.querySelector('.tag').textContent = '已完成';
+            card.querySelector('[data-result]').textContent = payload.result || '(无输出)';
+            card.querySelector('pre') && (card.querySelector('pre').textContent = payload.args || '');
+            pendingCards.delete(payload.name);
+          } else {
+            card = addToolCard(payload.name, payload.args || '');
+            card.querySelector('.tag').textContent = '已完成';
+            card.querySelector('[data-result]').textContent = payload.result || '(无输出)';
+          }
         } else if (ev === 'plan') {
           renderPlanSide(payload.plan, payload.render);
           addPlanCard(payload.render);
@@ -1632,6 +1682,7 @@ function askCreateSkill() {
 // ---------------------------------------------------------------------------
 function clearThread() {
   thread.innerHTML = '';
+  if (typeof pendingCards !== 'undefined') pendingCards.clear();
   state.toolCalls = 0;
   state.usage = { prompt: 0, completion: 0 };
   updateUsage();

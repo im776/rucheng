@@ -144,6 +144,11 @@ Read-only calls issued in the same turn run **in parallel**; batches containing 
 ### Streaming and retries
 
 - SSE streaming on by default (`--no-stream` to disable)
+- **Tool calls stream too**: progress is visible while the model is still generating arguments
+  - CLI: `[工具生成中] #1 write_file … 616 bytes` — literal CLI output (in-place refresh, throttled to 120ms)
+  - Web UI: a dashed "generating…" card with a live byte counter and animated bar, replaced by the
+    real tool card once the arguments are complete
+  - No more "frozen UI" while the model writes a few hundred lines of file content
 - Automatic retry with exponential backoff for network errors and 429/5xx (`max_retries`, `retry_base_ms`)
 - Falls back to whole-body JSON parsing if a gateway ignores `stream=true`
 
@@ -217,7 +222,7 @@ Layout:
 | GET | `/` | single-page frontend |
 | GET | `/api/config` | providers, model, tools, skills, plan, usage, MCP status |
 | GET | `/api/skill?name=x` | full `SKILL.md` body (preview) |
-| POST | `/api/chat` | chat, returns **SSE**: `delta` / `reasoning` / `tool` / `plan` / `done` / `error` |
+| POST | `/api/chat` | chat, returns **SSE**: `delta` (text) / `reasoning` (chain of thought) / `tool_delta` (tool arguments streaming, with `name` + `bytes`) / `tool` (tool finished) / `plan` / `done` / `error` |
 | POST | `/api/settings` | runtime settings: `base_url`/`api_key`/`path`, model, temperature, max tokens, stream, thinking, search, prompt |
 | POST | `/api/test` | probe any OpenAI-compatible endpoint (`GET {base_url}/models`) |
 | POST | `/api/provider` | switch provider |
@@ -443,7 +448,6 @@ WINDOWS.md              Windows porting notes
 - Command classification is a **text heuristic** — deliberately crafted obfuscation can still evade it; kernel-level sandboxing (Landlock) is the next step
 - No kernel sandbox yet: `--allow-high` disables the gate entirely
 - A single process holds the session state (single-user design); concurrent chats serialize
-- No streaming tool-argument display while the model is still emitting a long tool call
 - Trimming is character-based, not token-exact
 
 ## License

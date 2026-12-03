@@ -217,7 +217,8 @@ int Agent::trimContext() {
 TurnResult Agent::runDetailed(const std::string& user_input,
                               const LlmClient::TextDeltaFn& onDelta,
                               const std::vector<std::string>& image_paths,
-                              const LlmClient::TextDeltaFn& onReasoning) {
+                              const LlmClient::TextDeltaFn& onReasoning,
+                              const LlmClient::ToolDeltaFn& onToolDelta) {
     TurnResult out;
     if (image_paths.empty()) {
         messages_.push_back({{"role", "user"}, {"content", user_input}});
@@ -236,9 +237,10 @@ TurnResult Agent::runDetailed(const std::string& user_input,
 
     for (int round = 0; round < opts_.max_tool_rounds; ++round) {
         out.trimmed_messages += trimContext();
-        const ChatResult res = llm_.config().stream
-                                   ? llm_.chatStream(messages_, tools_schema, onDelta, onReasoning)
-                                   : llm_.chat(messages_, tools_schema);
+        const ChatResult res =
+            llm_.config().stream
+                ? llm_.chatStream(messages_, tools_schema, onDelta, onReasoning, onToolDelta)
+                : llm_.chat(messages_, tools_schema);
         if (!res.reasoning.empty()) out.reasoning += res.reasoning;
         out.prompt_tokens += res.prompt_tokens;
         out.completion_tokens += res.completion_tokens;
@@ -309,8 +311,9 @@ TurnResult Agent::runDetailed(const std::string& user_input,
 
 std::string Agent::run(const std::string& user_input, const LlmClient::TextDeltaFn& onDelta,
                        const std::vector<std::string>& image_paths,
-                       const LlmClient::TextDeltaFn& onReasoning) {
-    const TurnResult r = runDetailed(user_input, onDelta, image_paths, onReasoning);
+                       const LlmClient::TextDeltaFn& onReasoning,
+                       const LlmClient::ToolDeltaFn& onToolDelta) {
+    const TurnResult r = runDetailed(user_input, onDelta, image_paths, onReasoning, onToolDelta);
     return r.ok ? r.text : ("[请求失败] " + r.error);
 }
 

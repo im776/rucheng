@@ -2,6 +2,7 @@
 
 
 #include <chrono>
+#include <memory>
 #include <cstring>
 #include <filesystem>
 #include <fstream>
@@ -850,8 +851,21 @@ void WebServer::run() {
                 const auto onReasoning = [&sse](const std::string& text) {
                     sse.event("reasoning", {{"text", text}});
                 };
+                // 工具调用生成中：推 tool_delta 事件（限流 150ms，避免刷屏）
+                auto last_tool_push = std::make_shared<std::chrono::steady_clock::time_point>(
+                    std::chrono::steady_clock::now() - std::chrono::seconds(1));
+                const auto onToolDelta = [&sse, last_tool_push](int index, const std::string& name,
+                                                                const std::string& argsSoFar) {
+                    const auto now = std::chrono::steady_clock::now();
+                    if (now - *last_tool_push < std::chrono::milliseconds(150)) return;
+                    *last_tool_push = now;
+                    sse.event("tool_delta", {{"index", index},
+                                             {"name", name},
+                                             {"bytes", argsSoFar.size()}});
+                };
 
-                const TurnResult r = bot.runDetailed(message, delta, images, onReasoning);
+                const TurnResult r =
+                    bot.runDetailed(message, delta, images, onReasoning, onToolDelta);
 
                 bot.setToolObserver(nullptr);
                 // 用首条用户消息当标题，落盘当前会话（供历史列表与恢复）

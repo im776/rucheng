@@ -47,9 +47,13 @@ public:
 
     // 流式：正文与思维链分别通过 onDelta / onReasoning 实时回调
     using TextDeltaFn = std::function<void(const std::string&)>;
+    // 工具调用增量：index 为调用序号，name 为工具名（可能后到），argsSoFar 为累计参数
+    using ToolDeltaFn = std::function<void(int index, const std::string& name,
+                                           const std::string& argsSoFar)>;
     ChatResult chatStream(const nlohmann::json& messages, const nlohmann::json& tools,
                           const TextDeltaFn& onDelta,
-                          const TextDeltaFn& onReasoning = nullptr);
+                          const TextDeltaFn& onReasoning = nullptr,
+                          const ToolDeltaFn& onToolDelta = nullptr);
 
     const LlmConfig& config() const { return cfg_; }
     LlmConfig& mutableConfig() { return cfg_; }

@@ -137,7 +137,8 @@ ChatResult LlmClient::chat(const nlohmann::json& messages, const nlohmann::json&
 }
 
 ChatResult LlmClient::chatStream(const nlohmann::json& messages, const nlohmann::json& tools,
-                                 const TextDeltaFn& onDelta, const TextDeltaFn& onReasoning) {
+                                 const TextDeltaFn& onDelta, const TextDeltaFn& onReasoning,
+                                 const ToolDeltaFn& onToolDelta) {
     ChatResult out;
     if (cfg_.api_key.empty()) {
         out.error = "缺少 API key";
@@ -157,6 +158,8 @@ ChatResult LlmClient::chatStream(const nlohmann::json& messages, const nlohmann:
         bool parseError = false;
         std::string parseErrorText;
         int promptTokens = 0, completionTokens = 0;
+
+        std::vector<int> pending_tool_deltas;
 
         auto handleEvent = [&](const std::string& data) {
             if (data.empty() || data == "[DONE]") {
@@ -206,6 +209,8 @@ ChatResult LlmClient::chatStream(const nlohmann::json& messages, const nlohmann:
                     }
                     if (tc.contains("function") && tc["function"].is_object()) {
                         const auto& fn = tc["function"];
+                        // 记录本次增量，稍后统一回调（此时 arguments 已拼接）
+                        pending_tool_deltas.push_back(index);
                         if (fn.contains("name") && fn["name"].is_string()) {
                             const std::string n = fn["name"].get<std::string>();
                             if (!n.empty()) slot["function"]["name"] = n;
@@ -220,6 +225,20 @@ ChatResult LlmClient::chatStream(const nlohmann::json& messages, const nlohmann:
             }
         };
 
+        auto flushToolDeltas = [&]() {
+            if (onToolDelta == nullptr || pending_tool_deltas.empty()) {
+                pending_tool_deltas.clear();
+                return;
+            }
+            for (int idx : pending_tool_deltas) {
+                if (idx < 0 || static_cast<size_t>(idx) >= toolCalls.size()) continue;
+                const auto& slot = toolCalls[idx];
+                onToolDelta(idx, slot["function"].value("name", std::string()),
+                            slot["function"].value("arguments", std::string()));
+            }
+            pending_tool_deltas.clear();
+        };
+
         auto onChunk = [&](const char* data, std::size_t len) -> bool {
             buffer.append(data, len);
             size_t pos;
@@ -231,6 +250,7 @@ ChatResult LlmClient::chatStream(const nlohmann::json& messages, const nlohmann:
                     std::string payloadLine = line.substr(5);
                     if (!payloadLine.empty() && payloadLine.front() == ' ') payloadLine.erase(0, 1);
                     handleEvent(payloadLine);
+                    flushToolDeltas();
                 }
             }
             return true;

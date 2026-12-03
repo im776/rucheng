@@ -93,11 +93,13 @@ public:
     std::string run(const std::string& user_input,
                     const LlmClient::TextDeltaFn& onDelta = nullptr,
                     const std::vector<std::string>& image_paths = {},
-                    const LlmClient::TextDeltaFn& onReasoning = nullptr);
+                    const LlmClient::TextDeltaFn& onReasoning = nullptr,
+                    const LlmClient::ToolDeltaFn& onToolDelta = nullptr);
     TurnResult runDetailed(const std::string& user_input,
                            const LlmClient::TextDeltaFn& onDelta = nullptr,
                            const std::vector<std::string>& image_paths = {},
-                           const LlmClient::TextDeltaFn& onReasoning = nullptr);
+                           const LlmClient::TextDeltaFn& onReasoning = nullptr,
+                           const LlmClient::ToolDeltaFn& onToolDelta = nullptr);
 
     // 累计 token 用量
     int totalPromptTokens() const { return total_prompt_tokens_; }

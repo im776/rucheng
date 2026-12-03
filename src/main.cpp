@@ -3,6 +3,8 @@
 #include <fstream>
 #include <iostream>
 #include <sstream>
+#include <chrono>
+#include <memory>
 #include <string>
 
 #include "agent/agent.hpp"
@@ -316,6 +318,19 @@ int main(int argc, char** argv) {
         std::cout << std::flush;
     };
 
+    // 工具调用参数生成中：在 stderr 打一行可覆盖的进度，避免 CLI 看起来卡住
+    auto streamToolCall = []() {
+        auto last = std::make_shared<std::chrono::steady_clock::time_point>(
+            std::chrono::steady_clock::now() - std::chrono::seconds(1));
+        return [last](int index, const std::string& name, const std::string& argsSoFar) {
+            const auto now = std::chrono::steady_clock::now();
+            if (now - *last < std::chrono::milliseconds(120)) return;  // 限流
+            *last = now;
+            std::cerr << "\r  [工具生成中] #" << index + 1 << " " << name << " … "
+                      << argsSoFar.size() << " 字节   " << std::flush;
+        };
+    };
+
     auto streamReasoning = [](bool& saw) {
         return [&saw](const std::string& delta) {
             if (!saw) {
@@ -330,7 +345,7 @@ int main(int argc, char** argv) {
         bool saw = false;
         bool reasonSaw = false;
         const auto r = bot.runDetailed(one_shot, streamToStdout(saw), image_paths,
-                                      streamReasoning(reasonSaw));
+                                      streamReasoning(reasonSaw), streamToolCall());
         if (reasonSaw) std::cerr << "\n" << std::flush;
         if (!saw) std::cout << (r.ok ? r.text : "[请求失败] " + r.error);
         printPlanIfChanged();
@@ -479,7 +494,7 @@ int main(int argc, char** argv) {
         bool saw = false;
         bool reasonSaw = false;
         const auto r = bot.runDetailed(line, streamToStdout(saw), image_paths,
-                                      streamReasoning(reasonSaw));
+                                      streamReasoning(reasonSaw), streamToolCall());
         if (reasonSaw) std::cerr << "\n" << std::flush;
         if (!saw) std::cout << (r.ok ? r.text : "[请求失败] " + r.error);
         printPlanIfChanged();

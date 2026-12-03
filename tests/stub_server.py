@@ -76,6 +76,10 @@ def build_reply(payload: dict) -> dict:
                                  "arguments": json.dumps({"command": "sleep 30",
                                                           "purpose": "测试中断时杀子进程",
                                                           "confirm": True}, ensure_ascii=False)}}
+        elif re.search(r"大工具|bigtool", last_user, re.I):
+            # 模拟模型逐步生成一个很长的工具参数
+            payload = '{"path": "big_demo.txt", "content": "' + ('A' * 600) + '", "purpose": "验证流式", "confirm": true}'
+            return {"__stream_chunks__": [payload[i:i + 120] for i in range(0, len(payload), 120)]}
         elif re.search(r"并行", last_user, re.I):
             calls = []
             for i, q in enumerate(["DeepSeek V4 发布", "C++20 concepts", "Linux epoll 原理"]):

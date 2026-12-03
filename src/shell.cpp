@@ -460,7 +460,8 @@ CommandResult ShellRunner::execute(const std::string& command) {
 
     platform::ChildProcess child;
     std::string spawn_err;
-    if (!child.spawn(shell_cmd, shell_args, extra_env, cfg_.workspace_root, strip, &spawn_err)) {
+    if (!child.spawn(shell_cmd, shell_args, extra_env, cfg_.workspace_root, strip, &spawn_err,
+                     &cfg_.sandbox)) {
         res.note = "启动失败: " + spawn_err;
         return res;
     }
@@ -522,7 +523,8 @@ nlohmann::json ShellConfig::toJson() const {
             {"timeout_sec", timeout_sec},
             {"max_output_bytes", max_output_bytes},
             {"allow_high_without_approval", allow_high_without_approval},
-            {"sanitize_env", sanitize_env}};
+            {"sanitize_env", sanitize_env},
+            {"sandbox", sandbox.toJson()}};
 }
 
 ShellConfig ShellConfig::fromJson(const nlohmann::json& j) {
@@ -534,6 +536,7 @@ ShellConfig ShellConfig::fromJson(const nlohmann::json& j) {
     c.max_output_bytes = j.value("max_output_bytes", c.max_output_bytes);
     c.allow_high_without_approval = j.value("allow_high_without_approval", c.allow_high_without_approval);
     c.sanitize_env = j.value("sanitize_env", c.sanitize_env);
+    if (j.contains("sandbox")) c.sandbox = SandboxConfig::fromJson(j["sandbox"]);
     return c;
 }
 

@@ -51,6 +51,9 @@ void printUsage(const char* prog) {
         << "  --shell <on|off>        是否启用 run_command，默认 on\n"
         << "  --shell-timeout <N>     单条命令超时秒数，默认 30\n"
         << "  --no-write              关闭 write_file\n"
+        << "  --sandbox <off|auto|strict>  命令沙箱（Landlock）：off 关闭 / auto 内核支持时启用（默认）\n"
+        << "                          / strict 内核不支持就拒绝执行命令\n"
+        << "  --sandbox-net <on|off>  沙箱内是否允许联网，默认 on（off 需 Landlock ABI 4+）\n"
         << "  --auth-token <TOKEN>    高权限认证口令（也可用 RUCHENG_AUTH_TOKEN）\n"
         << "  --allow-high            跳过用户认证直接放行高权限（危险）\n\n"
         << "其他\n"
@@ -182,6 +185,11 @@ int main(int argc, char** argv) {
         } else if (a == "--no-write") {
             opts.enable_write_tool = false;
             opts.file_write.enabled = false;
+        } else if (a == "--sandbox") {
+            opts.shell.sandbox.mode = agent::sandboxModeFromString(next());
+        } else if (a == "--sandbox-net") {
+            const std::string v = next();
+            opts.shell.sandbox.allow_network = (v != "off" && v != "false" && v != "0");
         } else if (a == "--auth-token") {
             auth_token = next();
         } else if (a == "--no-open") {
@@ -359,6 +367,21 @@ int main(int argc, char** argv) {
               << " | " << opts.llm.model << " @ " << opts.llm.base_url
               << "\n  搜索: " << agent::toString(opts.search.provider) << " | 工具: ";
     for (size_t i = 0; i < names.size(); ++i) std::cout << (i ? "," : "") << names[i];
+    {
+        const auto st = agent::probeSandbox();
+        const auto mode = opts.shell.sandbox.mode;
+        std::cout << "\n  沙箱: " << agent::toString(mode);
+        if (mode == agent::SandboxMode::Off) {
+            std::cout << "（命令与主进程同权限）";
+        } else if (!st.supported) {
+            std::cout << "（" << st.reason
+                      << (mode == agent::SandboxMode::Strict ? " → 将拒绝执行命令" : " → 照常执行")
+                      << "）";
+        } else {
+            std::cout << "（" << st.reason << " · 写限工作目录/临时目录 · 联网"
+                      << (opts.shell.sandbox.allow_network ? "允许" : "禁止") << "）";
+        }
+    }
     std::cout << "\n  授权: 只读=自动 | 写/执行/联网=AI自行确认 | 隐藏文件写=用户认证"
               << (opts.shell.allow_high_without_approval ? " [已放开high!]" : "")
               << (interactive ? "" : " | 非交互: 高权限将拒绝")
@@ -546,6 +569,32 @@ int main(int argc, char** argv) {
         if (line == "/usage") {
             std::cout << "累计 tokens: ↑" << bot.totalPromptTokens() << "  ↓"
                       << bot.totalCompletionTokens() << "\n";
+            continue;
+        }
+        if (line == "/sandbox") {
+            const auto st = agent::probeSandbox();
+            const auto mode = bot.sandbox().mode;
+            std::cout << "沙箱: " << agent::toString(mode) << " | 联网: "
+                      << (bot.sandbox().allow_network ? "允许" : "禁止") << " | 平台: "
+                      << (st.supported ? st.reason : st.reason) << "\n";
+            std::cout << "可写目录: ";
+            for (const auto& p : agent::defaultWritablePaths(bot.options().workspace_root)) {
+                std::cout << p << " ";
+            }
+            std::cout << "\n用法: /sandbox off | /sandbox auto | /sandbox strict | /sandbox net on|off\n";
+            continue;
+        }
+        if (line.rfind("/sandbox ", 0) == 0) {
+            const std::string arg = line.substr(9);
+            agent::SandboxConfig cfg = bot.sandbox();
+            if (arg == "net on" || arg == "net off") {
+                cfg.allow_network = (arg == "net on");
+            } else {
+                cfg.mode = agent::sandboxModeFromString(arg, cfg.mode);
+            }
+            bot.setSandbox(cfg);
+            std::cout << "(沙箱已设为 " << agent::toString(cfg.mode) << "，联网"
+                      << (cfg.allow_network ? "允许" : "禁止") << "，下一轮命令生效)\n";
             continue;
         }
         if (line == "/audit") {

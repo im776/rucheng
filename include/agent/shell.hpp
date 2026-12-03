@@ -5,6 +5,7 @@
 #include <nlohmann/json.hpp>
 
 #include "agent/approval.hpp"
+#include "agent/sandbox.hpp"
 #include "agent/tools.hpp"
 
 namespace agent {
@@ -37,6 +38,7 @@ struct ShellConfig {
     bool allow_high_without_approval = false;  // 显式放开高权限（危险）
     std::string audit_log_path;              // 空则写 <workspace>/.agent_audit.log
     bool sanitize_env = true;                // 子进程剥掉含 KEY/TOKEN/SECRET 的变量
+    SandboxConfig sandbox;                   // 子进程沙箱（Landlock）
 
     nlohmann::json toJson() const;
     static ShellConfig fromJson(const nlohmann::json& j);

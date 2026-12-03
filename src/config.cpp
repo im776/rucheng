@@ -8,6 +8,7 @@
 #include <sstream>
 
 #include "agent/http_client.hpp"
+#include "agent/sandbox.hpp"
 #include <vector>
 #include <cctype>
 
@@ -168,6 +169,10 @@ bool applyJson(AgentOptions& opts, const nlohmann::json& j, std::string* err) {
             opts.file_write = FileWriteConfig::fromJson(fw);
             opts.enable_write_tool = opts.file_write.enabled;
         }
+    }
+    // 顶层 sandbox：字符串 / 布尔 / 对象三种写法都接受
+    if (j.contains("sandbox")) {
+        opts.shell.sandbox = SandboxConfig::fromJson(j["sandbox"]);
     }
     if (j.contains("permission") && j["permission"].is_string()) {
         opts.permission = permissionPresetFromString(j["permission"].get<std::string>());
@@ -468,7 +473,21 @@ std::string describe(const AgentOptions& opts) {
                ? "仅只读工具"
                : opts.permission == PermissionPreset::Trusted ? "高权限免认证，危险！"
                                                              : "写/执行需自确认，隐藏文件需认证")
-       << "）\n";
+       << "）\n"
+       << "  沙箱     : " << toString(opts.shell.sandbox.mode) << "（";
+    {
+        const SandboxStatus st = probeSandbox();
+        if (opts.shell.sandbox.mode == SandboxMode::Off) {
+            os << "已关闭，命令与主进程同权限";
+        } else if (!st.supported) {
+            os << st.reason
+               << (opts.shell.sandbox.mode == SandboxMode::Strict ? "，将拒绝执行命令" : "，照常执行");
+        } else {
+            os << st.reason << "，写限工作目录/临时目录，联网"
+               << (opts.shell.sandbox.allow_network ? "允许" : "禁止");
+        }
+    }
+    os << "）\n";
     return os.str();
 }
 

@@ -133,6 +133,49 @@ export DEEPSEEK_API_KEY="sk-..."   # 换成你自己的 key
 
 无论哪个预设，这些都**始终**生效：高危命令黑名单（`sudo`/`mkfs`/`rm -rf /`…）、工作目录边界、命令超时与输出上限、子进程环境变量脱敏、审计日志。
 
+## 命令沙箱（Landlock，默认开）
+
+权限预设管的是"**要不要跑这条命令**"，沙箱管的是"**跑起来的进程能碰到什么**"。两道防线互相独立。
+
+`run_command` 启动的子进程（以及它的所有后代）在 `exec` 之前会被 [Landlock](https://docs.kernel.org/userspace-api/landlock.html)
+限制，**内核级强制、进程自己解不开**：
+
+| 能力 | 沙箱内 |
+| --- | --- |
+| 读文件 / 执行程序 | 不限制（构建、工具链照常） |
+| 写入 / 删除 / 新建 | **只允许**工作目录、`/tmp`、`/var/tmp`、`/dev/shm`、`~/.cache`、`~/.npm`、`~/.cargo`、`~/.rustup`、`~/.gradle`、`~/.m2`、`~/go/pkg`、`~/.local/share` |
+| 写 `~/.ssh`、`~/.bashrc`、其他项目、`/etc` | **内核直接拒绝（EACCES）** |
+| TCP 连接/监听 | 默认允许；关掉后需要 Landlock ABI 4+ |
+
+```bash
+./build/rucheng --sandbox auto            # 默认：内核支持就启用，不支持照常跑
+./build/rucheng --sandbox strict          # 内核不支持就拒绝执行命令（失败关闭）
+./build/rucheng --sandbox off             # 关闭（命令与主进程同权限）
+./build/rucheng --sandbox-net off         # 沙箱内禁止联网（需要 ABI 4+）
+```
+
+配置文件和界面同样能设：
+
+```json
+{
+  "sandbox": {
+    "mode": "auto",
+    "allow_network": true,
+    "extra_writable": ["/data/build-cache"]
+  }
+}
+```
+
+`"sandbox": "off"` / `"sandbox": true` 这种简写也认。界面在**设置 → 命令沙箱**（含"允许联网"开关），
+右侧详情面板的「环境」里直接显示 `Landlock ABI v8` 之类的当前状态。交互模式里还有 `/sandbox` 命令。
+
+**边界说明（别误解）**：读取目前不限制——构建要读系统头文件、`$HOME` 下的工具链配置，硬限读会把正常开发打断；
+所以它是"防手滑/防越权写"，不是"防读密钥"。真要防读，需要再加读白名单，属于下一步。
+非 Linux 平台（macOS / Windows）目前探测结果为不支持：`auto` 下照常执行并在界面标注，`strict` 下拒绝执行。
+
+实测（本机 Linux 7.0，Landlock ABI v8）：沙箱外写工作目录成功；开启后同一命令被拒 `Permission denied`；
+工作目录内写入、`2>/dev/null`、`cat` 系统文件、`cmake --build` 均正常。
+
 ## 自动更新
 
 ```bash

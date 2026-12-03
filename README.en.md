@@ -120,6 +120,54 @@ warning badge appears for non-standard presets. Always enforced regardless of pr
 command denylist, workspace boundary, per-command timeout and output cap, child-process env
 sanitization, and the audit log.
 
+## Command sandbox (Landlock, on by default)
+
+Permission presets decide **whether a command may run**; the sandbox decides **what that process can touch**.
+The two are independent layers.
+
+Every `run_command` child (and all of its descendants) is constrained by
+[Landlock](https://docs.kernel.org/userspace-api/landlock.html) right before `exec` — kernel-enforced,
+and the process cannot lift it:
+
+| Capability | Inside the sandbox |
+| --- | --- |
+| Reads / exec | unrestricted (builds and toolchains keep working) |
+| Writes / deletes / creates | **only** the workspace, `/tmp`, `/var/tmp`, `/dev/shm`, `~/.cache`, `~/.npm`, `~/.cargo`, `~/.rustup`, `~/.gradle`, `~/.m2`, `~/go/pkg`, `~/.local/share` |
+| Writing `~/.ssh`, `~/.bashrc`, other projects, `/etc` | **rejected by the kernel (EACCES)** |
+| TCP connect/bind | allowed by default; blocking needs Landlock ABI 4+ |
+
+```bash
+./build/rucheng --sandbox auto            # default: enable when the kernel supports it
+./build/rucheng --sandbox strict          # refuse to run commands if unsupported (fail closed)
+./build/rucheng --sandbox off             # off — same rights as the agent process
+./build/rucheng --sandbox-net off         # block networking inside the sandbox (ABI 4+)
+```
+
+Config file and UI work too:
+
+```json
+{
+  "sandbox": {
+    "mode": "auto",
+    "allow_network": true,
+    "extra_writable": ["/data/build-cache"]
+  }
+}
+```
+
+Shorthands `"sandbox": "off"` and `"sandbox": true` are accepted. In the UI it lives under
+**Settings → Command sandbox** (with an "allow network" switch), and the Environment panel on the right shows
+the live status (`Landlock ABI v8` …). The interactive CLI has `/sandbox`.
+
+**Scope, stated honestly**: reads are not restricted — build tools must read system headers and toolchain
+config under `$HOME`, and a hard read allowlist breaks normal development. So this prevents *wrong or
+unauthorized writes*, not *secret reads*; a read allowlist is the next step.
+On macOS/Windows the probe reports "unsupported": `auto` runs commands normally and the UI says so,
+`strict` refuses to run them.
+
+Verified locally (Linux 7.0, Landlock ABI v8): writing inside the workspace succeeds without the sandbox and is
+denied with it; writing inside the workspace, `2>/dev/null`, reading system files and `cmake --build` all still work.
+
 ## Auto-update
 
 ```bash

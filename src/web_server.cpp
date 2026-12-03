@@ -23,6 +23,7 @@
 #include "agent/http_client.hpp"
 #include "agent/platform.hpp"
 #include "agent/updater.hpp"
+#include "agent/sandbox.hpp"
 #include "agent/vision.hpp"
 #include "agent/plan.hpp"
 #include "agent/skills.hpp"
@@ -597,6 +598,13 @@ void WebServer::run() {
                              {"max_tool_rounds", bot.options().max_tool_rounds},
                              {"thinking", bot.options().llm.thinking},
                              {"reasoning_effort", bot.options().llm.reasoning_effort},
+                             {"sandbox",
+                              {{"mode", toString(bot.sandbox().mode)},
+                               {"allow_network", bot.sandbox().allow_network},
+                               {"supported", probeSandbox().supported},
+                               {"abi", probeSandbox().abi},
+                               {"reason", probeSandbox().reason},
+                               {"writable", defaultWritablePaths(bot.options().workspace_root)}}},
                              {"permissions",
                               {{"write", bot.options().enable_write_tool},
                                {"shell", bot.options().enable_shell_tool},
@@ -729,6 +737,18 @@ void WebServer::run() {
                     bot.setPermissionPreset(
                         permissionPresetFromString(body["permission"].get<std::string>()));
                     applied.push_back("permission");
+                }
+                if ((body.contains("sandbox") && body["sandbox"].is_string()) ||
+                    (body.contains("sandbox_network") && body["sandbox_network"].is_boolean())) {
+                    SandboxConfig sbx = bot.sandbox();
+                    if (body.contains("sandbox") && body["sandbox"].is_string()) {
+                        sbx.mode = sandboxModeFromString(body["sandbox"].get<std::string>());
+                    }
+                    if (body.contains("sandbox_network") && body["sandbox_network"].is_boolean()) {
+                        sbx.allow_network = body["sandbox_network"].get<bool>();
+                    }
+                    bot.setSandbox(sbx);
+                    applied.push_back("sandbox");
                 }
                 if (body.contains("stream") && body["stream"].is_boolean()) {
                     bot.setStreamEnabled(body["stream"].get<bool>());

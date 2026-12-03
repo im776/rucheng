@@ -58,6 +58,9 @@
 
 ### 新增（v0.4.0 之后）
 
+- **命令沙箱（Landlock）**：`run_command` 子进程在 exec 前被内核限制，写入只允许工作目录/临时目录/构建缓存，
+  越界写直接被拒（EACCES）；三档 `off` / `auto`（默认）/ `strict`，`--sandbox`、配置 `sandbox`、
+  设置面板开关、`/sandbox` 命令都能切；关掉联网需 ABI 4+；非 Linux 平台标注不支持
 - **权限预设三档**：`readonly` / `standard` / `trusted`，运行期可切（CLI `--permission`、配置 `permission`、界面内联下拉）
 - **自动更新**：启动后台检查 + `--check-update` / `--self-update` / `/api/update` + 界面提示条
 - **Web UI 自动开浏览器**：`--web` 绑定成功后自动打开，`--no-open` 关闭

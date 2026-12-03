@@ -40,13 +40,16 @@ done
 echo
 echo "==> 检查全部业务代码不含 POSIX 专属头文件"
 LEAK=$(grep -rn -E '^\s*#include <(unistd|sys/|poll|arpa/|netinet/|fcntl|signal)\.?[a-z]*\.h>' \
-        "$ROOT/src" "$ROOT/include" 2>/dev/null | grep -v 'src/platform.cpp')
+        "$ROOT/src" "$ROOT/include" 2>/dev/null \
+        | grep -v -e 'src/platform.cpp' -e 'src/sandbox.cpp')
 if [ -n "$LEAK" ]; then
     echo "  ✗ 泄漏："
     echo "$LEAK" | sed 's/^/      /'
     FAIL=1
 else
-    echo "  ✓ 仅 platform.cpp 包含 POSIX 头文件"
+    # platform.cpp（进程/网络抽象）与 sandbox.cpp（Linux Landlock，非 Linux 走空实现）
+    # 是仅有的两个允许出现 POSIX 头的文件
+    echo "  ✓ 仅 platform.cpp / sandbox.cpp 包含 POSIX 头文件"
 fi
 
 echo "==> 检查 POSIX 专属函数是否有未收敛的调用"

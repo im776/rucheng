@@ -683,6 +683,21 @@
       </div>
     </div>
     <div class="field">
+      <label data-i18n="sandboxLabel">命令沙箱</label>
+      <div class="row2">
+        <select id="setSandbox">
+          <option value="off" data-i18n="sandboxOff">关闭</option>
+          <option value="auto" data-i18n="sandboxAuto" selected>自动</option>
+          <option value="strict" data-i18n="sandboxStrict">强制</option>
+        </select>
+        <div class="switch">
+          <input type="checkbox" id="setSandboxNet" />
+          <span data-i18n="sandboxNet">允许联网</span>
+        </div>
+      </div>
+      <div class="hint" id="setSandboxHint">—</div>
+    </div>
+    <div class="field">
       <label data-i18n="prompt">系统提示词</label>
       <textarea id="setPrompt" spellcheck="false"></textarea>
     </div>
@@ -807,6 +822,7 @@
       <div class="kv"><span class="k" data-i18n="model">模型</span><span class="v" id="envModel">—</span></div>
       <div class="kv"><span class="k" data-i18n="provider">服务商</span><span class="v" id="envProvider">—</span></div>
       <div class="kv"><span class="k" data-i18n="stream">流式输出</span><span class="v">开启</span></div>
+      <div class="kv"><span class="k" data-i18n="sandboxLabel">命令沙箱</span><span class="v" id="envSandbox">—</span></div>
     </div>
     <div class="sec">
       <div class="h" data-i18n="tools">工具</div>
@@ -919,8 +935,8 @@ const PRESETS = [
 ];
 
 const I18N = {
-  zh: {"settings": "设置", "preset": "从预设添加（15 家常用服务商）", "presetHint": "选定后填好 base_url / 模型，再到下面填 API Key 保存即可", "provider": "服务商", "customApi": "自定义接口（OpenAI 兼容）", "model": "模型", "sampling": "采样参数", "output": "输出方式", "thinking": "思考模式", "search": "联网搜索", "prompt": "系统提示词", "currentApi": "当前生效接口", "readonly": "只读项（需改 config.json 并重启）", "about": "关于", "name": "名称", "author": "作者", "version": "版本", "runMode": "运行方式", "logs": "日志", "save": "保存", "reset": "重置", "cancel": "取消", "test": "测试连通性", "viewLogs": "查看日志", "newChat": "新对话", "sessions": "会话", "toggleSide": "显示/隐藏详情面板", "toBottom": "回到最新", "env": "环境", "workspace": "工作目录", "stream": "流式输出", "tools": "工具", "mcpServers": "MCP 服务端", "plan": "任务清单", "context": "上下文", "msgs": "消息数", "usage": "用量", "changes": "更改", "toolCalls": "工具调用", "roundTools": "本轮工具", "intro1": "我是如承，你的编程搭档。写代码、读代码、定位 bug、跑验证都可以交给我。", "intro2": "直接说需求即可。多步任务我会先列清单；需要读文件、跑命令、联网搜索或看图，我会自己调用工具。", "placeholder": "给如承发消息…（Enter 发送，Shift+Enter 换行）", "newSession": "新建 +", "noSessions": "还没有历史会话", "noPlan": "暂无计划", "tAuth": "认证失败", "tBalance": "余额不足", "tRate": "触发限流", "tNotFound": "接口地址不对", "tUpstream": "服务商故障", "tNetwork": "网络错误", "tRetry": "重试后仍失败", "tHttp": "请求被拒绝", "tUnknown": "请求失败", "copyDiag": "复制诊断信息", "retry": "重试", "copy": "复制", "done": "已完成", "thinkingNow": "思考中", "crumb": "编码搭档", "permHint": "低权限只读自动放行 · 写/执行/联网需自确认 · 隐藏文件需认证", "ready": "就绪", "busy": "思考中…", "failed": "出错", "offline": "后端未连接", "skills": "技能", "noSkills": "还没有技能", "createSkill": "创建技能", "meta": "元技能", "collapse": "折叠", "skillPreviewHint": "只读预览 · 模型按需 use_skill 加载", "permLabel": "权限", "permReadonly": "只读", "permStandard": "标准", "permTrusted": "完全信任", "permHintReadonly": "仅只读工具：可用读文件/搜索/看图，禁用写文件与命令执行", "permHintTrusted": "⚠ 完全信任：写文件与高权限命令不再需要认证，仅在可信环境使用", "thinkLabel": "思考", "on": "开", "off": "关", "effortDefault": "强度默认", "updateAvailable": "有新版本可用", "viewRelease": "查看发布页", "thinkOn": "思考开", "thinkOff": "思考关", "attach": "上传图片", "attachHint": "点击上传、拖入或粘贴截图", "onlyImages": "只能上传图片文件", "tooLarge": "超过 8 MB，已跳过", "imageOnlyPrompt": "看看这张图，说说你看到了什么", "remove": "移除", "dropHint": "松手添加图片"},
-  en: {"settings": "Settings", "preset": "Add from preset (15 providers)", "presetHint": "Pick one to fill base_url and model, then enter the API key and save", "provider": "Provider", "customApi": "Custom endpoint (OpenAI-compatible)", "model": "Model", "sampling": "Sampling", "output": "Output", "thinking": "Reasoning", "search": "Web search", "prompt": "System prompt", "currentApi": "Active endpoint", "readonly": "Read-only (edit config.json + restart)", "about": "About", "name": "Name", "author": "Author", "version": "Version", "runMode": "Runtime", "logs": "Logs", "save": "Save", "reset": "Reset", "cancel": "Cancel", "test": "Test connection", "viewLogs": "View logs", "newChat": "New chat", "sessions": "Sessions", "toggleSide": "Toggle details panel", "toBottom": "Jump to latest", "env": "Environment", "workspace": "Workspace", "stream": "Streaming", "tools": "Tools", "mcpServers": "MCP servers", "plan": "Plan", "context": "Context", "msgs": "Messages", "usage": "Tokens", "changes": "Changes", "toolCalls": "Tool calls", "roundTools": "This turn", "intro1": "I'm Rucheng, your coding partner. I write, read and debug code, and verify by actually running things.", "intro2": "Just tell me what you need. I plan multi-step tasks, and call tools (files, shell, search, images) on my own.", "placeholder": "Message Rucheng…  (Enter to send, Shift+Enter for newline)", "newSession": "New +", "noSessions": "No sessions yet", "noPlan": "No plan yet", "tAuth": "Authentication failed", "tBalance": "Insufficient balance", "tRate": "Rate limited", "tNotFound": "Endpoint not found", "tUpstream": "Provider error", "tNetwork": "Network error", "tRetry": "Failed after retries", "tHttp": "Request rejected", "tUnknown": "Request failed", "copyDiag": "Copy diagnostics", "retry": "Retry", "copy": "Copy", "done": "done", "thinkingNow": "Thinking", "crumb": "coding partner", "permHint": "Read-only auto · write/exec/network needs self-confirm · hidden files need auth", "ready": "Ready", "busy": "Thinking…", "failed": "Error", "offline": "Backend offline", "skills": "Skills", "noSkills": "No skills yet", "createSkill": "Create skill", "meta": "meta", "collapse": "Collapse", "skillPreviewHint": "Read-only preview · loaded on demand via use_skill", "permLabel": "Access", "permReadonly": "Read-only", "permStandard": "Standard", "permTrusted": "Trusted", "permHintReadonly": "Read-only tools only: file reads, search, vision; no writes or shell", "permHintTrusted": "⚠ Trusted: writes and privileged commands skip approval — trusted environments only", "thinkLabel": "Reasoning", "on": "on", "off": "off", "effortDefault": "effort: default", "updateAvailable": "Update available", "viewRelease": "View release", "thinkOn": "think on", "thinkOff": "think off", "attach": "Attach image", "attachHint": "Click, drop or paste a screenshot", "onlyImages": "Only image files are supported", "tooLarge": "exceeds 8 MB, skipped", "imageOnlyPrompt": "Take a look at this image and tell me what you see", "remove": "Remove", "dropHint": "Drop to attach"},
+  zh: {"settings": "设置", "preset": "从预设添加（15 家常用服务商）", "presetHint": "选定后填好 base_url / 模型，再到下面填 API Key 保存即可", "provider": "服务商", "customApi": "自定义接口（OpenAI 兼容）", "model": "模型", "sampling": "采样参数", "output": "输出方式", "thinking": "思考模式", "search": "联网搜索", "prompt": "系统提示词", "currentApi": "当前生效接口", "readonly": "只读项（需改 config.json 并重启）", "about": "关于", "name": "名称", "author": "作者", "version": "版本", "runMode": "运行方式", "logs": "日志", "save": "保存", "reset": "重置", "cancel": "取消", "test": "测试连通性", "viewLogs": "查看日志", "newChat": "新对话", "sessions": "会话", "toggleSide": "显示/隐藏详情面板", "toBottom": "回到最新", "env": "环境", "workspace": "工作目录", "stream": "流式输出", "tools": "工具", "mcpServers": "MCP 服务端", "plan": "任务清单", "context": "上下文", "msgs": "消息数", "usage": "用量", "changes": "更改", "toolCalls": "工具调用", "roundTools": "本轮工具", "intro1": "我是如承，你的编程搭档。写代码、读代码、定位 bug、跑验证都可以交给我。", "intro2": "直接说需求即可。多步任务我会先列清单；需要读文件、跑命令、联网搜索或看图，我会自己调用工具。", "placeholder": "给如承发消息…（Enter 发送，Shift+Enter 换行）", "newSession": "新建 +", "noSessions": "还没有历史会话", "noPlan": "暂无计划", "tAuth": "认证失败", "tBalance": "余额不足", "tRate": "触发限流", "tNotFound": "接口地址不对", "tUpstream": "服务商故障", "tNetwork": "网络错误", "tRetry": "重试后仍失败", "tHttp": "请求被拒绝", "tUnknown": "请求失败", "copyDiag": "复制诊断信息", "retry": "重试", "copy": "复制", "done": "已完成", "thinkingNow": "思考中", "crumb": "编码搭档", "permHint": "低权限只读自动放行 · 写/执行/联网需自确认 · 隐藏文件需认证", "ready": "就绪", "busy": "思考中…", "failed": "出错", "offline": "后端未连接", "skills": "技能", "noSkills": "还没有技能", "createSkill": "创建技能", "meta": "元技能", "collapse": "折叠", "skillPreviewHint": "只读预览 · 模型按需 use_skill 加载", "permLabel": "权限", "permReadonly": "只读", "permStandard": "标准", "permTrusted": "完全信任", "permHintReadonly": "仅只读工具：可用读文件/搜索/看图，禁用写文件与命令执行", "permHintTrusted": "⚠ 完全信任：写文件与高权限命令不再需要认证，仅在可信环境使用", "thinkLabel": "思考", "on": "开", "off": "关", "effortDefault": "强度默认", "updateAvailable": "有新版本可用", "viewRelease": "查看发布页", "thinkOn": "思考开", "thinkOff": "思考关", "sandboxLabel": "命令沙箱", "sandboxOff": "关闭", "sandboxAuto": "自动", "sandboxStrict": "强制", "sandboxNet": "允许联网", "sandboxNetOn": "允许", "sandboxNetOff": "禁止", "sandboxHintOff": "已关闭：命令与主进程同权限，可写任意路径", "sandboxHintOn": "{0} · 写入限于工作目录/临时目录/构建缓存 · 联网{1}", "sandboxHintUnsupported": "当前平台不支持沙箱：{0}（命令将{1}）", "sandboxWillRefuse": "被拒绝执行", "sandboxWillRun": "照常执行", "sandboxUnsupportedShort": "不支持",  "attach": "上传图片", "attachHint": "点击上传、拖入或粘贴截图", "onlyImages": "只能上传图片文件", "tooLarge": "超过 8 MB，已跳过", "imageOnlyPrompt": "看看这张图，说说你看到了什么", "remove": "移除", "dropHint": "松手添加图片"},
+  en: {"settings": "Settings", "preset": "Add from preset (15 providers)", "presetHint": "Pick one to fill base_url and model, then enter the API key and save", "provider": "Provider", "customApi": "Custom endpoint (OpenAI-compatible)", "model": "Model", "sampling": "Sampling", "output": "Output", "thinking": "Reasoning", "search": "Web search", "prompt": "System prompt", "currentApi": "Active endpoint", "readonly": "Read-only (edit config.json + restart)", "about": "About", "name": "Name", "author": "Author", "version": "Version", "runMode": "Runtime", "logs": "Logs", "save": "Save", "reset": "Reset", "cancel": "Cancel", "test": "Test connection", "viewLogs": "View logs", "newChat": "New chat", "sessions": "Sessions", "toggleSide": "Toggle details panel", "toBottom": "Jump to latest", "env": "Environment", "workspace": "Workspace", "stream": "Streaming", "tools": "Tools", "mcpServers": "MCP servers", "plan": "Plan", "context": "Context", "msgs": "Messages", "usage": "Tokens", "changes": "Changes", "toolCalls": "Tool calls", "roundTools": "This turn", "intro1": "I'm Rucheng, your coding partner. I write, read and debug code, and verify by actually running things.", "intro2": "Just tell me what you need. I plan multi-step tasks, and call tools (files, shell, search, images) on my own.", "placeholder": "Message Rucheng…  (Enter to send, Shift+Enter for newline)", "newSession": "New +", "noSessions": "No sessions yet", "noPlan": "No plan yet", "tAuth": "Authentication failed", "tBalance": "Insufficient balance", "tRate": "Rate limited", "tNotFound": "Endpoint not found", "tUpstream": "Provider error", "tNetwork": "Network error", "tRetry": "Failed after retries", "tHttp": "Request rejected", "tUnknown": "Request failed", "copyDiag": "Copy diagnostics", "retry": "Retry", "copy": "Copy", "done": "done", "thinkingNow": "Thinking", "crumb": "coding partner", "permHint": "Read-only auto · write/exec/network needs self-confirm · hidden files need auth", "ready": "Ready", "busy": "Thinking…", "failed": "Error", "offline": "Backend offline", "skills": "Skills", "noSkills": "No skills yet", "createSkill": "Create skill", "meta": "meta", "collapse": "Collapse", "skillPreviewHint": "Read-only preview · loaded on demand via use_skill", "permLabel": "Access", "permReadonly": "Read-only", "permStandard": "Standard", "permTrusted": "Trusted", "permHintReadonly": "Read-only tools only: file reads, search, vision; no writes or shell", "permHintTrusted": "⚠ Trusted: writes and privileged commands skip approval — trusted environments only", "thinkLabel": "Reasoning", "on": "on", "off": "off", "effortDefault": "effort: default", "updateAvailable": "Update available", "viewRelease": "View release", "thinkOn": "think on", "thinkOff": "think off", "sandboxLabel": "Command sandbox", "sandboxOff": "Off", "sandboxAuto": "Auto", "sandboxStrict": "Strict", "sandboxNet": "Allow network", "sandboxNetOn": "allowed", "sandboxNetOff": "blocked", "sandboxHintOff": "Off — commands run with the same rights as the agent itself", "sandboxHintOn": "{0} · writes limited to workspace/temp/build caches · network {1}", "sandboxHintUnsupported": "Sandbox unsupported on this platform: {0} (commands will {1})", "sandboxWillRefuse": "be refused", "sandboxWillRun": "run normally", "sandboxUnsupportedShort": "unsupported",  "attach": "Attach image", "attachHint": "Click, drop or paste a screenshot", "onlyImages": "Only image files are supported", "tooLarge": "exceeds 8 MB, skipped", "imageOnlyPrompt": "Take a look at this image and tell me what you see", "remove": "Remove", "dropHint": "Drop to attach"},
 };
 const ERR_HINTS = {
   zh: {"auth": "API Key 无效或没有权限：检查设置里的 API Key / 服务商是否正确", "balance": "账户余额不足，请到服务商后台充值", "rate_limit": "触发限流：稍等几秒再试，或降低上下文长度", "not_found": "接口地址或路径不对：base_url 是否含 /v1、path 是否为 /chat/completions", "upstream": "服务商侧故障，稍后重试；已自动重试过若干次", "network": "连不上服务端：检查网络/代理，或服务商地址是否可达", "retry_exhausted": "多次重试仍失败，详见原始错误", "http": "请求被拒绝，详情见下方响应体", "unknown": "请求失败"},
@@ -2093,6 +2109,35 @@ function loadSettings() {
   });
   $('setSearchN').value = (cfg.search && cfg.search.max_results) || 5;
   $('setPrompt').value = cfg.system_prompt || '';
+  const sbx = cfg.sandbox || {};
+  const sbxSel = $('setSandbox');
+  if (sbxSel) sbxSel.value = sbx.mode || 'auto';
+  const sbxNet = $('setSandboxNet');
+  if (sbxNet) sbxNet.checked = sbx.allow_network !== false;
+  const sbxHint = $('setSandboxHint');
+  if (sbxHint) {
+    const mode = sbx.mode || 'auto';
+    if (mode === 'off') {
+      sbxHint.textContent = t('sandboxHintOff');
+    } else if (sbx.supported) {
+      sbxHint.textContent = t('sandboxHintOn')
+        .replace('{0}', sbx.reason || '')
+        .replace('{1}', sbx.allow_network === false ? t('sandboxNetOff') : t('sandboxNetOn'));
+    } else {
+      sbxHint.textContent = t('sandboxHintUnsupported')
+        .replace('{0}', sbx.reason || '')
+        .replace('{1}', mode === 'strict' ? t('sandboxWillRefuse') : t('sandboxWillRun'));
+    }
+  }
+  const envSbx = $('envSandbox');
+  if (envSbx) {
+    const mode = sbx.mode || 'auto';
+    const modeName = mode === 'strict' ? t('sandboxStrict') : t('sandboxAuto');
+    if (mode === 'off') envSbx.textContent = t('sandboxOff');
+    else if (sbx.supported) envSbx.textContent = modeName + ' · ABI v' + (sbx.abi || '?');
+    else envSbx.textContent = modeName + ' · ' + t('sandboxUnsupportedShort');
+    envSbx.title = sbx.reason || '';
+  }
   $('setWorkspace').textContent = cfg.workspace || '—';
 
   $('aboutVersion').textContent = cfg.version || '—';
@@ -2208,6 +2253,8 @@ async function saveSettings() {
     search_provider: $('setSearch').value,
     search_max_results: Number($('setSearchN').value),
     system_prompt: $('setPrompt').value.trim(),
+    sandbox: $('setSandbox') ? $('setSandbox').value : undefined,
+    sandbox_network: $('setSandboxNet') ? $('setSandboxNet').checked : undefined,
   };
   if (endpointChanged) {
     body.base_url = baseUrl;

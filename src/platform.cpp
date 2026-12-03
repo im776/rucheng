@@ -81,7 +81,12 @@ bool ChildProcess::spawn(const std::string& command, const std::vector<std::stri
                          const std::map<std::string, std::string>& extra_env,
                          const std::string& cwd,
                          const std::vector<std::string>& env_strip_substrings,
-                         std::string* error) {
+                         std::string* error, const SandboxConfig* sandbox) {
+    if (sandbox && sandbox->mode == SandboxMode::Strict && !probeSandbox().supported) {
+        if (error) *error = probeSandbox().reason;
+        return false;
+    }
+
     SECURITY_ATTRIBUTES sa {sizeof(SECURITY_ATTRIBUTES), nullptr, TRUE};
 
     HANDLE in_read = nullptr, in_write = nullptr;
@@ -368,7 +373,7 @@ bool ChildProcess::spawn(const std::string& command, const std::vector<std::stri
                          const std::map<std::string, std::string>& extra_env,
                          const std::string& cwd,
                          const std::vector<std::string>& env_strip_substrings,
-                         std::string* error) {
+                         std::string* error, const SandboxConfig* sandbox) {
     int in_pipe[2]{-1, -1};
     int out_pipe[2]{-1, -1};
     if (pipe(in_pipe) != 0 || pipe(out_pipe) != 0) {
@@ -391,6 +396,19 @@ bool ChildProcess::spawn(const std::string& command, const std::vector<std::stri
         ::close(out_pipe[0]); ::close(out_pipe[1]);
         setpgid(0, 0);
         if (!cwd.empty() && ::chdir(cwd.c_str()) != 0) _exit(126);
+        // 沙箱：写只限工作目录/临时目录；strict 下启用失败就拒绝执行
+        if (sandbox && sandbox->mode != SandboxMode::Off) {
+            std::string sbxErr;
+            if (!applySandbox(*sandbox, cwd, &sbxErr)) {
+                const std::string msg = "[沙箱] 未能启用: " + sbxErr +
+                                        (sandbox->mode == SandboxMode::Strict
+                                             ? "；已按 strict 模式拒绝执行\n"
+                                             : "；本次照常执行\n");
+                const ssize_t ignored = ::write(STDERR_FILENO, msg.data(), msg.size());
+                (void)ignored;
+                if (sandbox->mode == SandboxMode::Strict) _exit(125);
+            }
+        }
         // 剥离敏感的继承环境变量，再注入额外变量
         if (!env_strip_substrings.empty() && environ) {
             std::vector<std::string> names;

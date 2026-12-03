@@ -1,5 +1,7 @@
 #include "agent/agent.hpp"
 
+#include <filesystem>
+
 #include "agent/vision.hpp"
 
 #include <iostream>
@@ -9,6 +11,8 @@
 #include <vector>
 
 namespace agent {
+
+namespace fs = std::filesystem;
 
 std::string toString(PermissionPreset p) {
     switch (p) {
@@ -59,6 +63,12 @@ bool batchIsReadOnly(const nlohmann::json& tool_calls) {
 }  // namespace
 
 Agent::Agent(AgentOptions opts) : opts_(std::move(opts)), llm_(opts_.llm) {
+    // 工作目录规范成绝对路径：沙箱可写清单、审计日志、界面展示都用同一份
+    {
+        std::error_code ec;
+        const fs::path abs = fs::absolute(opts_.workspace_root, ec);
+        if (!ec && !abs.empty()) opts_.workspace_root = abs.lexically_normal().string();
+    }
     // 先扫技能，rebuildTools 里要按清单注册 use_skill
     if (opts_.enable_skills) skills_.scan(opts_.skills_dir);
     rebuildTools();
@@ -145,6 +155,11 @@ void Agent::setSampling(double temperature, int max_tokens) {
     opts_.llm.max_tokens = max_tokens;
     llm_.mutableConfig().temperature = temperature;
     llm_.mutableConfig().max_tokens = max_tokens;
+}
+
+void Agent::setSandbox(const SandboxConfig& cfg) {
+    opts_.shell.sandbox = cfg;
+    rebuildTools();
 }
 
 void Agent::setPermissionPreset(PermissionPreset preset) {

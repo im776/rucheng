@@ -7,6 +7,8 @@
 #include <string>
 #include <vector>
 
+#include "agent/sandbox.hpp"
+
 namespace agent {
 namespace platform {
 
@@ -24,9 +26,11 @@ public:
 
     // 启动进程；stderr 默认合并进 stdout
     // env_strip_substrings：名字包含这些子串（不区分大小写）的环境变量不会传给子进程
+    // sandbox 非空且未关闭时，子进程在 exec 前会被 Landlock 限制（写只限工作目录等）
     bool spawn(const std::string& command, const std::vector<std::string>& args,
                const std::map<std::string, std::string>& extra_env, const std::string& cwd,
-               const std::vector<std::string>& env_strip_substrings, std::string* error);
+               const std::vector<std::string>& env_strip_substrings, std::string* error,
+               const SandboxConfig* sandbox = nullptr);
 
     // 向子进程 stdin 写入
     bool writeStdin(const char* data, std::size_t len, std::string* error);

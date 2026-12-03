@@ -131,6 +131,9 @@ public:
     void setThinking(const std::string& mode, const std::string& effort);
     // 切换权限预设（会重建工具表）
     void setPermissionPreset(PermissionPreset preset);
+    // 沙箱开关（会重建工具表，下一轮命令生效）
+    void setSandbox(const SandboxConfig& cfg);
+    const SandboxConfig& sandbox() const { return opts_.shell.sandbox; }
     PermissionPreset permissionPreset() const { return opts_.permission; }
     // 工具调用观察者：设置后不再打印到 stderr，由调用方自行处理（Web 端推流用）
     using ToolObserver = std::function<void(const std::string& name, const std::string& args,

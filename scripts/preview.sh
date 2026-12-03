@@ -27,6 +27,8 @@ config = {
     "history_size": 9,
     "version": "0.4.0",
     "permission": "standard",
+    "sandbox": {"mode": "auto", "allow_network": True, "supported": True, "abi": 8,
+                "reason": "Landlock ABI v8", "writable": ["/home/wangcheng/音乐/My Agent", "/tmp"]},
     "thinking": "enabled",
     "reasoning_effort": "low",
     "skills": [

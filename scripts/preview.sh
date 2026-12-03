@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # 生成带示例内容的预览页并截图（无需后端、无需浏览器交互，方便调样式）
-# 用法: ./scripts/preview.sh [输出图片路径] [settings|#attach|#skills|#error|#en|#table|#history]
+# 用法: ./scripts/preview.sh [输出图片路径] [#attach|#skills|#error|#en|#table|#history|#settings|#sbxoff]
 #   第二个参数是页面 hash，用来截指定状态
 set -euo pipefail
 
@@ -103,6 +103,7 @@ window.fetch = (url) => {
   return Promise.resolve({ ok: true, json: async () => DEMO_CONFIG });
 };
 
+if (location.hash !== '#en') { setLang('zh'); }
 addUserMessage("把 src/shell.cpp 里 find 的 -delete 漏洞修一下，然后跑测试确认", []);
 const md = addAgentMessage();
 md.innerHTML = renderMarkdown(__ANSWER__);
@@ -185,6 +186,11 @@ if (location.hash === '#attach') {
   mdA.classList.remove("cursor");
   $('statusPill').textContent = '就绪';
   document.getElementById('chat').scrollTop = document.getElementById('chat').scrollHeight;
+}
+if (location.hash === '#sbxoff') {
+  DEMO_CONFIG.sandbox = { mode: 'off', allow_network: true, supported: true, abi: 8, reason: 'Landlock ABI v8', writable: [] };
+  renderConfig(DEMO_CONFIG);
+  $('statusPill').textContent = '就绪';
 }
 if (location.hash === '#settings') {
   // 截图时禁用过渡动画，否则 headless 的虚拟时间会停在动画中途

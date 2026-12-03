@@ -115,8 +115,11 @@ or the UI, effective immediately:
 ./build/rucheng --permission trusted      # dangerous, same as --allow-high
 ```
 
-In the web UI you can switch right inside the composer's bottom row (`权限 ▾ 思考开 ▾ low ▾`); a
-warning badge appears for non-standard presets. Always enforced regardless of preset: the destructive
+In the web UI you can switch right inside the composer's bottom row (`Access ▾ Reasoning ▾ effort ▾`); a
+warning badge appears for non-standard presets, and the status line under the composer spells out the live
+policy — e.g. "read-only commands auto · write/exec/network self-confirmed · hidden files need auth ·
+sandbox: writes to workspace/temp only · network allowed" — turning orange when the sandbox is off or
+unsupported. Click that line to open Settings. Always enforced regardless of preset: the destructive
 command denylist, workspace boundary, per-command timeout and output cap, child-process env
 sanitization, and the audit log.
 

@@ -2,6 +2,7 @@
 
 **中文** · [English](README.en.md)
 
+[![Release](https://img.shields.io/github/v/release/im776/rucheng)](https://github.com/im776/rucheng/releases/latest)
 [![CI](https://github.com/im776/rucheng/actions/workflows/ci.yml/badge.svg)](https://github.com/im776/rucheng/actions/workflows/ci.yml)
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 [![C++](https://img.shields.io/badge/C%2B%2B-20-00599C.svg)]()
@@ -9,7 +10,8 @@
 
 一个 C++20 写的 Agent 内核：`agent_core` 静态库 + CLI。**URL、模型、提示词、搜索源全部可自定义**，既能当命令行用，也能当库嵌进别的 C++ 程序。
 
-内置助手人格是「**如承**」(Rucheng)——一名资深软件工程师式的编程搭档，默认以"写代码、读代码、排查 bug、跑验证"的方式工作。想换人设只改 `system_prompt` 一处即可（`config.json` 或 `--system-prompt`）。
+内置人格「**如承**」(Rucheng)——一名资深软件工程师式的编程搭档，默认以"写代码、读代码、排查 bug、跑验证"的方式工作。
+想换人设可以改 `system_prompt`，也可以配**多套人格随时切换**（见「人格」一节），还能给命令执行套上 **Landlock 沙箱**（见「命令沙箱」一节）。
 
 ## 环境现状（已配置完成）
 

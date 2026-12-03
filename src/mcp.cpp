@@ -1,5 +1,7 @@
 #include "agent/mcp.hpp"
 
+#include "agent/version.hpp"
+
 #include "agent/platform.hpp"
 
 #include <chrono>
@@ -102,7 +104,7 @@ bool McpClient::start(std::string* error) {
     nlohmann::json init_params = {
         {"protocolVersion", kProtocolVersion},
         {"capabilities", nlohmann::json::object()},
-        {"clientInfo", {{"name", "rucheng-agent"}, {"version", "0.4.0"}}}};
+        {"clientInfo", {{"name", "rucheng-agent"}, {"version", kVersion}}}};
     std::string handshake_err;
     const auto result = request("initialize", init_params, &handshake_err);
     if (result.is_null()) {

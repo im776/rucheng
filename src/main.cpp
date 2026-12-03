@@ -14,6 +14,7 @@
 #include "agent/interrupt.hpp"
 #include "agent/platform.hpp"
 #include "agent/updater.hpp"
+#include "agent/version.hpp"
 #include "agent/web_server.hpp"
 
 #ifdef HAVE_READLINE
@@ -333,7 +334,7 @@ int main(int argc, char** argv) {
     if (check_update || self_update) {
         agent::UpdateConfig uc;
         uc.check = true;
-        const auto info = agent::checkForUpdate(uc, "0.4.0");
+        const auto info = agent::checkForUpdate(uc, agent::kVersion);
         std::cout << "当前版本: v" << info.current << "\n";
         if (!info.error.empty() && !info.checked) {
             std::cout << "检查失败: " << info.error << "\n";
@@ -376,7 +377,7 @@ int main(int argc, char** argv) {
         // 后台静默检查，有新版本才提示一行；不阻塞启动
         std::thread([&opts] {
             agent::UpdateConfig uc;
-            const auto info = agent::checkForUpdate(uc, "0.4.0");
+            const auto info = agent::checkForUpdate(uc, agent::kVersion);
             if (info.checked && info.available) {
                 std::cerr << "\n[提示] 有新版本 v" << info.latest << "（当前 v" << info.current
                           << "）。运行 `" << "rucheng --self-update` 或访问 "
@@ -399,7 +400,7 @@ int main(int argc, char** argv) {
         }
         return 0;
     }
-    std::cout << "如承 (Rucheng) v0.4"
+    std::cout << "如承 (Rucheng) " << agent::kVersionLabel
               << (opts.active_provider.empty() ? "" : " [" + opts.active_provider + "]")
               << " | " << opts.llm.model << " @ " << opts.llm.base_url
               << " | 人格: " << bot.activePersona()

@@ -25,7 +25,7 @@ config = {
               "edit_file", "run_command", "web_search", "update_plan"],
     "usage": {"prompt": 12840, "completion": 1663},
     "history_size": 9,
-    "version": "0.4.0",
+    "version": "0.5.0",
     "permission": "standard",
     "persona": "如承",
     "personas": [

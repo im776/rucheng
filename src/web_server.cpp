@@ -23,6 +23,7 @@
 #include "agent/http_client.hpp"
 #include "agent/platform.hpp"
 #include "agent/updater.hpp"
+#include "agent/version.hpp"
 #include "agent/sandbox.hpp"
 #include "agent/vision.hpp"
 #include "agent/plan.hpp"
@@ -35,7 +36,6 @@ namespace agent {
 namespace {
 
 constexpr const char* kJson = "application/json; charset=utf-8";
-constexpr const char* kVersion = "0.4.0";
 
 // ---------------------------------------------------------------------------
 // 结构化日志：同时写 stderr 与 .agent_web.log，出错后可追溯

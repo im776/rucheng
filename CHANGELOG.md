@@ -1,5 +1,58 @@
 # CHANGELOG
 
+## v0.5.0 — 命令沙箱 · 多个人格 · 图片附件
+
+> 升级提示：沙箱默认开启（`auto`，内核支持才生效）。若历史命令里有需要写到工作目录之外的用法，
+> 用 `--sandbox off` 或设置面板切「关闭」即可。
+
+### 安全
+
+- **命令沙箱（Landlock）**：`run_command` 的子进程在 `exec` 前被内核限制，**写入只允许**
+  工作目录、`/tmp`、`/var/tmp`、`/dev/shm`、`~/.cache`、`~/.npm`、`~/.cargo`、`~/.rustup`、
+  `~/.gradle`、`~/.m2`、`~/go/pkg`、`~/.local/share`（可用 `extra_writable` 追加）；
+  越界写由内核返回 `EACCES`。读与执行不限制（构建需要系统头文件与工具链）
+- 三档 `off` / `auto`（默认）/ `strict`（内核不支持就拒绝执行，失败关闭）：
+  `--sandbox`、`--sandbox-net on|off`、配置 `sandbox`、设置面板开关、`/sandbox` 命令
+- `allow_network=false` 时禁止 TCP bind/connect（需 Landlock ABI 4+）；非 Linux 平台探测为不支持并在界面标注
+- **权限预设三档**：`readonly` / `standard` / `trusted`，运行期可切（`--permission`、配置、界面内联下拉）
+
+### 人格
+
+- **多套提示词可切换**：`personas` + `persona` 配置；`--persona` / `--list-personas` / `/persona` /
+  界面下拉随时切，切换即替换 system 消息、**下一轮立即生效**，不影响已有历史
+- 界面可新建 / 改名 / 删除 / 改提示词，改动**写回 `config.json`**（保留其他字段），重启后仍在
+- 内置人格（来自 `system_prompt`）与其它人格**完全等价**：可改名、可切换，有第二个后也能删；
+  只写 `"persona": "名字"` 就能给它命名
+- `--system-prompt X` 只覆盖本次运行，不写盘
+
+### 界面
+
+- **图片附件体验重做**：回形针选文件 / 拖拽进输入框 / Ctrl+V 粘贴截图，输入框上方显示带缩略图的
+  附件卡片（文件名、体积、一键删除），发送后缩略图直接进用户气泡；只有图没字也能发；单张上限 8MB
+- **输入框状态行重写**：去掉过时的"低权限"说法，实时拼上沙箱状态
+  （`只读命令自动放行 · 写/执行/联网需自确认 · 隐藏文件需认证 · 沙箱限写工作目录/临时目录 · 联网允许`），
+  沙箱关闭/不可用时橙色提醒，点一下直接打开设置
+- **输入框内联控件**：人格、权限预设、思考开关、思考强度都在对话框底部，改完立即生效
+- **自动更新**：启动后台静默检查 + `--check-update` / `--self-update` / `/api/update` + 界面提示条
+- **`--web` 自动开浏览器**（`--no-open` 关闭）
+- 修复英文环境下错误卡片直接抛异常（提示语引用了不存在的字典）
+
+### 内核与工程
+
+- 内联 data URL 图片可直接发送；会话文件与 `/api/history` 里的内联图片替换成占位文字，
+  存档不再被 base64 撑爆
+- 工作目录统一规范成绝对路径（沙箱清单、审计、界面展示一致）
+- 版本号集中到 `include/agent/version.hpp`，改一处即可
+- 跨平台收口：`chmod` 收敛进 `platform::makeExecutable`，自更新自身路径改 `GetModuleFileNameA`，
+  `check_win32.sh` 零泄漏
+
+### 测试与脚本
+
+- 新增 `sandbox_test`（对照组可写 / 沙箱内越界被拒 / `/tmp` 可写 / 读不受限 / 禁止联网，不支持的内核自动跳过）
+- 新增 `settings_test`（版本比较、权限预设、运行期切换、人格增删改查与持久化 35 条）
+- `vision_test` 补 data URL 与 `stripInlineImages` 用例；`ctest` 共 13 套
+- `preview.sh` 第二参数改为页面 hash，新增 `#attach` / `#sbxoff` / `#persona` 预览模式
+
 ## v0.4.0 — 首个开源版本
 
 如承 (Rucheng)：一个 C++20 写的本地 AI 编码 Agent 内核（库 + CLI + 内嵌 Web UI）。
@@ -55,30 +108,6 @@
   SIGABRT（`tests/utf8_test.cpp` 覆盖每一个字节长度）
 - **权限绕过修复**：`find -delete`/`-exec` 误判为只读、`git config` 写入误判为只读、
   引号拼接命令名绕过黑名单
-
-### 新增（v0.4.0 之后）
-
-- **命令沙箱（Landlock）**：`run_command` 子进程在 exec 前被内核限制，写入只允许工作目录/临时目录/构建缓存，
-  越界写直接被拒（EACCES）；三档 `off` / `auto`（默认）/ `strict`，`--sandbox`、配置 `sandbox`、
-  设置面板开关、`/sandbox` 命令都能切；关掉联网需 ABI 4+；非 Linux 平台标注不支持
-- **人格（多套提示词）**：`personas` + `persona` 配置，`--persona` / `/persona` / 界面下拉随时切换，
-  切换即替换 system 消息、下一轮生效；界面可新建 / 改名 / 删除 / 改提示词，并**写回 config.json**；
-  内置人格（`system_prompt`）与其它人格完全等价：可改名/改提示词/切换，有第二个后也能删；
-  只写 `"persona": "名字"` 即可给它命名
-- **输入框状态行重写**：去掉过时的"低权限"说法，改为
-  「只读命令自动放行 · 写/执行/联网需自确认 · 隐藏文件需认证 · 沙箱限写工作目录/临时目录 · 联网允许」，
-  沙箱关闭/不可用时橙色提醒，点一下直接打开设置
-- **权限预设三档**：`readonly` / `standard` / `trusted`，运行期可切（CLI `--permission`、配置 `permission`、界面内联下拉）
-- **自动更新**：启动后台检查 + `--check-update` / `--self-update` / `/api/update` + 界面提示条
-- **Web UI 自动开浏览器**：`--web` 绑定成功后自动打开，`--no-open` 关闭
-- **输入框内联控件**：权限预设、思考开关、思考强度直接在对话框底部切换
-- **图片附件体验重做**：回形针选文件 / 拖拽进输入框 / Ctrl+V 粘贴截图，输入框上方显示带缩略图的附件卡片
-  （文件名、体积、一键删除），发送后缩略图直接出现在用户气泡里；单张上限 8MB
-- **图片不再撑大存档**：会话文件与 `/api/history` 中的内联 data URL 自动替换成占位文字
-- **跨平台收口**：`chmod` 收敛进 `platform::makeExecutable`，自更新路径改 `GetModuleFileNameA`，
-  `check_win32.sh` 零泄漏
-- `scripts/preview.sh` 第二参数改为页面 hash，新增 `#attach` 预览模式
-- 新增测试 `settings_test`（版本比较 / 预设解析 / 运行期切换）、`vision_test` 补 data URL 与脱敏用例
 
 ### 许可
 

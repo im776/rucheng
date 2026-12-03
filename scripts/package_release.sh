@@ -7,7 +7,7 @@ set -uo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 VERSION="${1:-$(grep -m1 'constexpr const char\* kVersion' "$ROOT/src/web_server.cpp" | sed 's/.*"\(.*\)".*/\1/')}"
-VERSION="${VERSION:-0.4.0}"
+VERSION="${VERSION:-0.5.0}"
 NAME="rucheng-$VERSION"
 OUT="$ROOT/dist"
 STAGE="$OUT/$NAME"

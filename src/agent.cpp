@@ -69,6 +69,24 @@ Agent::Agent(AgentOptions opts) : opts_(std::move(opts)), llm_(opts_.llm) {
         const fs::path abs = fs::absolute(opts_.workspace_root, ec);
         if (!ec && !abs.empty()) opts_.workspace_root = abs.lexically_normal().string();
     }
+    // 人格兜底：配置里没写 personas 就用当前 system_prompt 生成一个，保证列表里始终有人格
+    if (opts_.personas.empty()) {
+        Persona def;
+        def.name = kDefaultPersonaName;
+        def.description = "默认人格";
+        def.system_prompt = opts_.system_prompt;
+        opts_.personas.push_back(std::move(def));
+        if (opts_.active_persona.empty()) opts_.active_persona = kDefaultPersonaName;
+    }
+    if (opts_.active_persona.empty() ||
+        findPersona(opts_.personas, opts_.active_persona) == nullptr) {
+        opts_.active_persona = opts_.personas.front().name;
+    }
+    if (const Persona* p = findPersona(opts_.personas, opts_.active_persona);
+        p != nullptr && !p->system_prompt.empty()) {
+        opts_.system_prompt = p->system_prompt;
+    }
+
     // 先扫技能，rebuildTools 里要按清单注册 use_skill
     if (opts_.enable_skills) skills_.scan(opts_.skills_dir);
     rebuildTools();
@@ -148,6 +166,54 @@ void Agent::setApiKey(const std::string& api_key) {
 void Agent::setSystemPrompt(const std::string& prompt) {
     opts_.system_prompt = prompt;
     rebuildSystemMessage();
+}
+
+bool Agent::setPersona(const std::string& name, std::string* error) {
+    const Persona* p = findPersona(opts_.personas, name);
+    if (p == nullptr) {
+        if (error) *error = "没有叫「" + name + "」的人格";
+        return false;
+    }
+    opts_.active_persona = p->name;
+    opts_.system_prompt = p->system_prompt;
+    rebuildSystemMessage();
+    return true;
+}
+
+bool Agent::upsertPersona(const Persona& p, std::string* error) {
+    if (p.name.empty()) {
+        if (error) *error = "人格名不能为空";
+        return false;
+    }
+    if (!agent::upsertPersona(opts_.personas, p)) {
+        if (error) *error = "写入人格失败";
+        return false;
+    }
+    // 改的是当前人格，就立即生效
+    if (opts_.active_persona == p.name) {
+        opts_.system_prompt = p.system_prompt;
+        rebuildSystemMessage();
+    }
+    return true;
+}
+
+bool Agent::deletePersona(const std::string& name, std::string* error) {
+    if (opts_.personas.size() <= 1) {
+        if (error) *error = "至少要保留一个人格";
+        return false;
+    }
+    if (findPersona(opts_.personas, name) == nullptr) {
+        if (error) *error = "没有叫「" + name + "」的人格";
+        return false;
+    }
+    const bool was_active = (opts_.active_persona == name);
+    agent::removePersona(opts_.personas, name);
+    if (was_active) {
+        opts_.active_persona = opts_.personas.front().name;
+        opts_.system_prompt = opts_.personas.front().system_prompt;
+        rebuildSystemMessage();
+    }
+    return true;
 }
 
 void Agent::setSampling(double temperature, int max_tokens) {
@@ -240,6 +306,7 @@ nlohmann::json Agent::exportSession() const {
             {"provider", opts_.active_provider},
             {"model", opts_.llm.model},
             {"system_prompt", opts_.system_prompt},
+            {"persona", opts_.active_persona},
             {"plan", plan_.toJson()},
             // 内联图片换成占位，避免会话文件被 base64 撑大
             {"messages", stripInlineImages(messages_)}};

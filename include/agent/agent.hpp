@@ -11,6 +11,7 @@
 #include "agent/skills.hpp"
 #include "agent/search.hpp"
 #include "agent/shell.hpp"
+#include "agent/persona.hpp"
 #include "agent/tools.hpp"
 
 namespace agent {
@@ -61,6 +62,9 @@ struct AgentOptions {
     std::size_t context_max_chars = 180000;   // 上下文超过该体积就裁剪历史
     std::size_t context_keep_recent = 12;     // 裁剪时保留最近多少条消息
     std::string workspace_root = ".";           // 文件类工具的访问边界
+    // 人格：多套命名的系统提示词，可切换（空列表时用 system_prompt 作为唯一人格）
+    std::vector<Persona> personas;
+    std::string active_persona;                 // 当前人格名（空表示用 system_prompt）
 
     // 便捷 setter（返回自身，便于链式调用）
     AgentOptions& withBaseUrl(std::string v) { llm.base_url = std::move(v); return *this; }
@@ -71,6 +75,8 @@ struct AgentOptions {
     AgentOptions& withMaxTokens(int v) { llm.max_tokens = v; return *this; }
     AgentOptions& withSearch(SearchConfig v) { search = std::move(v); return *this; }
     AgentOptions& withWorkspace(std::string v) { workspace_root = std::move(v); return *this; }
+    AgentOptions& withPersonas(std::vector<Persona> v) { personas = std::move(v); return *this; }
+    AgentOptions& withPersona(std::string v) { active_persona = std::move(v); return *this; }
     AgentOptions& withSearchDisabled() {
         enable_search_tool = false;
         search.provider = SearchProvider::None;
@@ -131,6 +137,16 @@ public:
     void setThinking(const std::string& mode, const std::string& effort);
     // 切换权限预设（会重建工具表）
     void setPermissionPreset(PermissionPreset preset);
+    // ---- 人格 ----
+    const std::vector<Persona>& personas() const { return opts_.personas; }
+    std::string activePersona() const { return opts_.active_persona; }
+    // 切换人格（同步更新 system 消息，下一轮立即生效）；找不到返回 false
+    bool setPersona(const std::string& name, std::string* error = nullptr);
+    // 新增或覆盖一个人格；成功返回 true
+    bool upsertPersona(const Persona& p, std::string* error = nullptr);
+    // 删除一个人格（不允许删到 0 个）；删的是当前人格时自动切到第一个
+    bool deletePersona(const std::string& name, std::string* error = nullptr);
+
     // 沙箱开关（会重建工具表，下一轮命令生效）
     void setSandbox(const SandboxConfig& cfg);
     const SandboxConfig& sandbox() const { return opts_.shell.sandbox; }

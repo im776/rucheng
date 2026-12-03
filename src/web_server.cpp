@@ -434,6 +434,55 @@ void WebServer::run() {
                 return;
             }
 
+            // ---- 人格：切换 / 新增改 / 删除 ----
+            if (req.method == "POST" && req.path == "/api/persona") {
+                const auto body = nlohmann::json::parse(req.body, nullptr, false);
+                if (!body.is_object()) {
+                    respondJson(fd, 400, {{"error", "请求体必须是 JSON"}});
+                    platform::netClose(fd);
+                    return;
+                }
+                std::lock_guard<std::mutex> lock(bot_mutex);
+                const std::string action = body.value("action", std::string("switch"));
+                std::string err;
+                bool ok = false;
+                if (action == "switch") {
+                    ok = bot.setPersona(body.value("name", std::string()), &err);
+                } else if (action == "save") {
+                    Persona p;
+                    p.name = body.value("name", std::string());
+                    p.description = body.value("description", std::string());
+                    p.system_prompt = body.value("system_prompt", std::string());
+                    // 改名：先把旧的建出来再换名（界面用 old_name 表示原地重命名）
+                    const std::string old_name = body.value("old_name", std::string());
+                    ok = bot.upsertPersona(p, &err);
+                    if (ok && !old_name.empty() && old_name != p.name &&
+                        findPersona(bot.personas(), old_name) != nullptr) {
+                        bool was_active = (bot.activePersona() == old_name);
+                        bot.deletePersona(old_name, nullptr);
+                        if (was_active) bot.setPersona(p.name, nullptr);
+                    }
+                } else if (action == "delete") {
+                    ok = bot.deletePersona(body.value("name", std::string()), &err);
+                } else {
+                    err = "未知 action：" + action;
+                }
+                if (ok) {
+                    // 落盘，重启后人格还在
+                    std::string serr;
+                    const bool saved = savePersonas(cfg_.config_path, bot.personas(),
+                                                    bot.activePersona(), &serr);
+                    nlohmann::json resp = {{"ok", true}, {"saved", saved},
+                                           {"persona", bot.activePersona()}};
+                    if (!saved) resp["warning"] = serr;
+                    respondJson(fd, 200, resp);
+                } else {
+                    respondJson(fd, 400, {{"ok", false}, {"error", err}});
+                }
+                platform::netClose(fd);
+                return;
+            }
+
             // ---- 健康检查 ----
             if (req.method == "GET" && req.path == "/api/health") {
                 std::lock_guard<std::mutex> lock(bot_mutex);
@@ -598,6 +647,16 @@ void WebServer::run() {
                              {"max_tool_rounds", bot.options().max_tool_rounds},
                              {"thinking", bot.options().llm.thinking},
                              {"reasoning_effort", bot.options().llm.reasoning_effort},
+                             {"persona", bot.activePersona()},
+                             {"personas", [&bot] {
+                                  nlohmann::json arr = nlohmann::json::array();
+                                  for (const auto& p : bot.personas()) {
+                                      arr.push_back({{"name", p.name},
+                                                     {"description", p.description},
+                                                     {"system_prompt", p.system_prompt}});
+                                  }
+                                  return arr;
+                              }()},
                              {"sandbox",
                               {{"mode", toString(bot.sandbox().mode)},
                                {"allow_network", bot.sandbox().allow_network},
@@ -737,6 +796,15 @@ void WebServer::run() {
                     bot.setPermissionPreset(
                         permissionPresetFromString(body["permission"].get<std::string>()));
                     applied.push_back("permission");
+                }
+                if (body.contains("persona") && body["persona"].is_string()) {
+                    std::string perr;
+                    if (bot.setPersona(body["persona"].get<std::string>(), &perr)) {
+                        applied.push_back("persona");
+                        savePersonas(cfg_.config_path, bot.personas(), bot.activePersona(), nullptr);
+                    } else {
+                        rejected.push_back("persona(" + perr + ")");
+                    }
                 }
                 if ((body.contains("sandbox") && body["sandbox"].is_string()) ||
                     (body.contains("sandbox_network") && body["sandbox_network"].is_boolean())) {

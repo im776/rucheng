@@ -60,6 +60,8 @@ void printUsage(const char* prog) {
         << "  --config <FILE>         JSON 配置，默认 config.json（存在则加载）\n"
         << "  --prompt <TEXT>         单次问答（非交互，高权限默认拒绝）\n"
         << "  --no-tools              关闭全部工具\n"
+        << "  --persona <NAME>        启动时使用哪个人格（配置里 personas 的 name）\n"
+        << "  --list-personas         列出配置里的全部人格后退出\n"
         << "  --web [PORT]            启动 Web UI（默认 8787），并自动打开浏览器\n"
         << "  --no-open               启动 Web UI 时不自动打开浏览器\n"
         << "  --show-config           打印生效配置后退出\n"
@@ -127,6 +129,8 @@ int main(int argc, char** argv) {
     bool check_update = false;
     bool self_update = false;
     bool no_update_check = false;
+    bool list_personas = false;
+    std::string system_prompt_override;   // --system-prompt 优先于人格里的提示词
     bool list_providers = false;
     bool test_api = false;
     for (int i = 1; i < argc; ++i) {
@@ -164,8 +168,8 @@ int main(int argc, char** argv) {
         else if (a == "--model") opts.llm.model = next();
         else if (a == "--key" || a == "--api-key") opts.llm.api_key = next();
         else if (a == "--path") opts.llm.path = next();
-        else if (a == "--system-prompt") opts.system_prompt = next();
-        else if (a == "--system-prompt-file") opts.system_prompt = readFile(next());
+        else if (a == "--system-prompt") system_prompt_override = next();
+        else if (a == "--system-prompt-file") system_prompt_override = readFile(next());
         else if (a == "--temperature") opts.llm.temperature = std::stod(next());
         else if (a == "--max-tokens") opts.llm.max_tokens = std::stoi(next());
         else if (a == "--no-stream") opts.llm.stream = false;
@@ -231,6 +235,10 @@ int main(int argc, char** argv) {
                     ++i;
                 }
             }
+        } else if (a == "--persona") {
+            opts.active_persona = next();
+        } else if (a == "--list-personas") {
+            list_personas = true;
         } else if (a == "--no-tools") {
             opts.enable_builtin_tools = false;
             opts.enable_search_tool = false;
@@ -266,6 +274,22 @@ int main(int argc, char** argv) {
     std::vector<std::string> warnings;
     agent::validateOptions(opts, &warnings);
     for (const auto& w : warnings) std::cerr << "配置警告: " << w << "\n";
+
+    // --persona 指定的可能是加载配置之后才切的人格，这里重新取一次它的提示词
+    if (system_prompt_override.empty() && !opts.active_persona.empty()) {
+        if (const agent::Persona* p = agent::findPersona(opts.personas, opts.active_persona);
+            p != nullptr && !p->system_prompt.empty()) {
+            opts.system_prompt = p->system_prompt;
+        }
+    }
+    if (!system_prompt_override.empty()) {
+        opts.system_prompt = system_prompt_override;
+        if (agent::Persona* p = const_cast<agent::Persona*>(
+                agent::findPersona(opts.personas, opts.active_persona))) {
+            p->system_prompt = system_prompt_override;  // 本次运行有效，不写盘
+        }
+    }
+
 
     agent::installInterruptHandler();
 
@@ -342,6 +366,7 @@ int main(int argc, char** argv) {
         wc.port = web_port;
         wc.open_browser = web_open_browser;
         wc.static_dir = (std::filesystem::path(opts.workspace_root) / "web").string();
+        wc.config_path = config_path;
         agent::WebServer server(opts, wc);
         server.run();
         return 0;
@@ -362,9 +387,22 @@ int main(int argc, char** argv) {
 
     agent::Agent bot(opts);
     const auto& names = bot.tools().names();
+
+    if (list_personas) {
+        std::cout << "人格（共 " << bot.personas().size() << " 个，当前："
+                  << bot.activePersona() << "）\n";
+        for (const auto& p : bot.personas()) {
+            const bool cur = (p.name == bot.activePersona());
+            std::cout << (cur ? "  * " : "    ") << p.name;
+            if (!p.description.empty()) std::cout << "  " << p.description;
+            std::cout << "\n";
+        }
+        return 0;
+    }
     std::cout << "如承 (Rucheng) v0.4"
               << (opts.active_provider.empty() ? "" : " [" + opts.active_provider + "]")
               << " | " << opts.llm.model << " @ " << opts.llm.base_url
+              << " | 人格: " << bot.activePersona()
               << "\n  搜索: " << agent::toString(opts.search.provider) << " | 工具: ";
     for (size_t i = 0; i < names.size(); ++i) std::cout << (i ? "," : "") << names[i];
     {
@@ -569,6 +607,26 @@ int main(int argc, char** argv) {
         if (line == "/usage") {
             std::cout << "累计 tokens: ↑" << bot.totalPromptTokens() << "  ↓"
                       << bot.totalCompletionTokens() << "\n";
+            continue;
+        }
+        if (line == "/persona") {
+            std::cout << "人格（共 " << bot.personas().size() << " 个）\n";
+            for (const auto& p : bot.personas()) {
+                std::cout << (p.name == bot.activePersona() ? "  * " : "    ") << p.name;
+                if (!p.description.empty()) std::cout << "  " << p.description;
+                std::cout << "\n";
+            }
+            std::cout << "用法: /persona <名字> 切换\n";
+            continue;
+        }
+        if (line.rfind("/persona ", 0) == 0) {
+            const std::string name = line.substr(9);
+            std::string perr;
+            if (bot.setPersona(name, &perr)) {
+                std::cout << "(已切换到人格「" << name << "」)\n";
+            } else {
+                std::cout << "(" << perr << ")\n";
+            }
             continue;
         }
         if (line == "/sandbox") {

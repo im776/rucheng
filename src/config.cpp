@@ -134,6 +134,16 @@ bool applyJson(AgentOptions& opts, const nlohmann::json& j, std::string* err) {
     if (j.contains("llm") && j["llm"].is_object()) readLlm(j["llm"], opts.llm);
 
     opts.system_prompt = j.value("system_prompt", opts.system_prompt);
+    if (j.contains("personas")) opts.personas = parsePersonas(j["personas"]);
+    if (j.contains("persona") && j["persona"].is_string()) {
+        opts.active_persona = j["persona"].get<std::string>();
+    }
+
+    // 当前人格存在时，用它的提示词作为系统提示词（与 Agent 构造保持一致）
+    if (const Persona* p = findPersona(opts.personas, opts.active_persona);
+        p != nullptr && !p->system_prompt.empty()) {
+        opts.system_prompt = p->system_prompt;
+    }
     if (j.contains("prompt") && j["prompt"].is_string()) {
         opts.system_prompt = j["prompt"].get<std::string>();
     }
@@ -416,6 +426,12 @@ nlohmann::json toJson(const AgentOptions& opts) {
             {"temperature", opts.llm.temperature},
             {"max_tokens", opts.llm.max_tokens},
             {"system_prompt", opts.system_prompt},
+            {"persona", opts.active_persona},
+            {"personas", [&opts] {
+                 nlohmann::json arr = nlohmann::json::array();
+                 for (const auto& p : opts.personas) arr.push_back(p.toJson());
+                 return arr;
+             }()},
             {"max_tool_rounds", opts.max_tool_rounds},
             {"context_max_chars", opts.context_max_chars},
             {"context_keep_recent", opts.context_keep_recent},
@@ -457,6 +473,8 @@ std::string describe(const AgentOptions& opts) {
         os << " (" << opts.search.endpoint << ")";
     }
     os << " 条数上限 " << opts.search.max_results << "\n"
+       << "  人格     : " << (opts.active_persona.empty() ? std::string("默认") : opts.active_persona)
+       << "（共 " << opts.personas.size() << " 个）\n"
        << "  提示词   : " << (opts.system_prompt.size() > 90
                                   ? truncateUtf8(opts.system_prompt, 90) + "…"
                                   : opts.system_prompt)
@@ -489,6 +507,43 @@ std::string describe(const AgentOptions& opts) {
     }
     os << "）\n";
     return os.str();
+}
+
+bool savePersonas(const std::string& config_path, const std::vector<Persona>& personas,
+                  const std::string& active, std::string* err) {
+    if (config_path.empty()) {
+        if (err) *err = "没有配置文件路径";
+        return false;
+    }
+    nlohmann::json j = nlohmann::json::object();
+    {
+        std::ifstream in(config_path);
+        if (in) {
+            try {
+                in >> j;
+            } catch (const std::exception&) {
+                if (err) *err = "现有配置文件不是合法 JSON，已放弃写入（避免覆盖）";
+                return false;
+            }
+            if (!j.is_object()) j = nlohmann::json::object();
+        }
+    }
+    nlohmann::json arr = nlohmann::json::array();
+    for (const auto& p : personas) arr.push_back(p.toJson());
+    j["personas"] = arr;
+    j["persona"] = active;
+
+    std::ofstream out(config_path, std::ios::trunc);
+    if (!out) {
+        if (err) *err = "无法写入 " + config_path;
+        return false;
+    }
+    out << j.dump(2, ' ', false, nlohmann::json::error_handler_t::replace) << "\n";
+    if (!out) {
+        if (err) *err = "写入 " + config_path + " 失败";
+        return false;
+    }
+    return true;
 }
 
 }  // namespace agent

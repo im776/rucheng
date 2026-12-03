@@ -48,8 +48,39 @@ export DEEPSEEK_API_KEY="sk-..."   # 换成你自己的 key
 | 模型 | `--model` | `model` | `opts.llm.model` |
 | 提示词 | `--system-prompt` / `--system-prompt-file` | `system_prompt` / `prompt` | `opts.system_prompt` |
 | 搜索 | `--search` `--search-key` `--search-url` `--max-results` `--no-search` | `search.{provider,api_key,endpoint,max_results}` | `opts.search` |
+| 人格 | `--persona` `--list-personas` | `personas` / `persona` | `opts.personas` |
 
 采样参数：`--temperature`、`--max-tokens`；任意后端特有字段用 `extra_body` 透传。
+
+## 人格（多套提示词，可切换）
+
+一个人格 = 一套命名的系统提示词 + 一句说明。可以随时加、改、删、切，切换后**下一轮对话立即按新人格说话**
+（system 消息会同步替换，不用重开会话）。
+
+```json
+{
+  "persona": "如承",
+  "personas": [
+    {"name": "如承", "description": "工程搭档", "system_prompt": "你是「如承」……"},
+    {"name": "小老师", "description": "把概念讲给新手", "system_prompt": "用通俗比喻解释，多举例子。"},
+    {"name": "评审员", "description": "只挑毛病不给结论", "system_prompt": "你是严格的代码评审员……"}
+  ]
+}
+```
+
+| 入口 | 用法 |
+| --- | --- |
+| 命令行 | `--persona 小老师` 启动即用；`--list-personas` 列出全部 |
+| 交互模式 | `/persona` 看列表，`/persona 小老师` 切换 |
+| 网页 | 输入框底部最左侧的人格下拉随时切；设置 →「人格」里可新建 / 改名 / 删除 / 改提示词 |
+| 配置文件 | 顶层 `personas` + `persona`（当前生效） |
+
+细节：
+
+- 没写 `personas` 时，程序会用 `system_prompt` 自动生成一个默认人格，老配置照常能用
+- 界面里的增删改会**写回 `config.json`**（保留文件里其他字段），重启后人格还在；写盘失败会提示但仍立即生效
+- `--system-prompt X` 视作「临时改掉当前人格的提示词」，只在本次运行有效、不写盘
+- 会话切换人格不影响已有历史，只换 system 消息
 
 ## 服务商（API）随你换
 
@@ -342,7 +373,7 @@ C++ 二进制自己起 HTTP 服务，前端是单文件 `web/index.html`（无�
 - **左栏**：技能面板（技能卡片 + 预览 + 新建），设置抽屉也从这一列滑出
 - **右栏**：环境（工作目录、模型、服务商、流式开关）/ 工具清单 / MCP / 任务清单实时进度 / 上下文用量条 / 当前提示词 / 本轮工具调用次数
 - **底部**：多行输入框（Enter 发送、Shift+Enter 换行）、回形针上传图片（也可拖拽/粘贴，带缩略图卡片）、
-  模型/服务商下拉切换，同一行内还嵌了**权限预设**、**思考开关**、**思考强度**三个迷你下拉，改完立即生效
+  **人格下拉**、模型/服务商下拉切换，同一行内还嵌了**权限预设**、**思考开关**、**思考强度**三个迷你下拉，改完立即生效
 - **设置抽屉**（左侧齿轮或点右栏「环境 ›」）：
   - **自定义接口（OpenAI 兼容）**：直接手填 `base_url`（含 `/v1`）、API Key、路径，点「测试连通性」先验证，再保存即把整个后端换掉——会登记成 `providers` 里的 `custom` 档案，之后还能在下拉里切回来
   - 服务商、模型名、温度、最大输出 token、流式开关、搜索源与条数、系统提示词，保存后**立即生效、无需重启**
@@ -358,6 +389,7 @@ C++ 二进制自己起 HTTP 服务，前端是单文件 `web/index.html`（无�
 | POST | `/api/settings` | 运行期改设置：`base_url`/`api_key`/`path`（自定义端点）、模型、温度、输出上限、流式、搜索源、提示词 |
 | POST | `/api/test` | 探测任意 OpenAI 兼容端点是否可用（GET `{base_url}/models`），返回 ok/status/message |
 | POST | `/api/provider` | 切换服务商 `{"provider":"ollama"}` |
+| POST | `/api/persona` | 人格：`{"action":"switch"\|"save"\|"delete", ...}`，改动即时生效并写回 `config.json` |
 | POST | `/api/reset` | 清空会话与计划 |
 
 SSE 事件示例：

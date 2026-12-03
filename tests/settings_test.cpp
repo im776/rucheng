@@ -1,6 +1,10 @@
 // 版本比较 / 权限预设 / 运行期切换 测试
+#include <filesystem>
+#include <fstream>
 #include <iostream>
 #include <string>
+
+#include "agent/config.hpp"
 
 #include "agent/agent.hpp"
 #include "agent/updater.hpp"
@@ -66,6 +70,107 @@ int main() {
         bot.setPermissionPreset(PermissionPreset::Standard);
         expect(!bot.options().shell.allow_high_without_approval,
                "standard：高权限免认证已关");
+    }
+
+    std::cout << "\n=== 人格：增删改查 ===\n";
+    {
+        std::vector<Persona> list;
+        Persona a{"如承", "工程搭档", "你是如承。"};
+        Persona b{"小老师", "讲给新手", "你是小老师。"};
+        expect(upsertPersona(list, a), "新增第一个人格");
+        expect(upsertPersona(list, b), "新增第二个人格");
+        expect(list.size() == 2, "列表长度 2");
+        expect(findPersona(list, "小老师") != nullptr, "按名字能找到");
+        expect(findPersona(list, "不存在") == nullptr, "不存在返回空");
+        expect(!upsertPersona(list, Persona{"", "", "x"}), "空名字被拒绝");
+
+        Persona a2{"如承", "改过的说明", "你是如承（改）。"};
+        expect(upsertPersona(list, a2), "同名覆盖");
+        expect(list.size() == 2, "覆盖不增加数量");
+        expect(findPersona(list, "如承")->description == "改过的说明", "覆盖生效");
+
+        expect(!removePersona(list, "不存在"), "删除不存在的返回 false");
+        expect(removePersona(list, "小老师"), "删除存在的人格");
+        expect(list.size() == 1, "删除后剩 1 个");
+
+        const auto parsed = parsePersonas(nlohmann::json::parse(
+            R"([{"name":"A","description":"d","system_prompt":"p"},{"name":""},{"name":"A"}])"));
+        expect(parsed.size() == 1, "解析时丢掉空名与重复项");
+        expect(parsed[0].system_prompt == "p", "解析出提示词");
+        expect(parsePersonas(nlohmann::json::array()).empty(), "空数组解析为空");
+        expect(parsePersonas(nlohmann::json("x")).empty(), "非数组解析为空");
+    }
+
+    std::cout << "\n=== 人格：Agent 切换 ===\n";
+    {
+        AgentOptions o;
+        o.llm.api_key = "sk-test";
+        o.system_prompt = "原始提示词";
+        o.personas = {Persona{"甲", "一号", "你是甲。"}, Persona{"乙", "二号", "你是乙。"}};
+        o.active_persona = "乙";
+        Agent bot(o);
+        expect(bot.activePersona() == "乙", "按配置激活乙");
+        expect(bot.options().system_prompt == "你是乙。", "system_prompt 取乙的提示词");
+        expect(bot.history()[0]["content"].get<std::string>().find("你是乙") != std::string::npos,
+               "system 消息同步成乙");
+
+        std::string err;
+        expect(bot.setPersona("甲", &err), "切换到甲");
+        expect(bot.options().system_prompt == "你是甲。", "提示词换成甲");
+        expect(bot.history()[0]["content"].get<std::string>().find("你是甲") != std::string::npos,
+               "system 消息同步成甲（下一轮立即生效）");
+        expect(!bot.setPersona("丙", &err) && !err.empty(), "切到不存在的人格失败并给原因");
+
+        expect(bot.upsertPersona(Persona{"丙", "三号", "你是丙。"}, &err), "新增人格丙");
+        expect(bot.setPersona("丙", &err), "能切到新加的丙");
+
+        expect(bot.deletePersona("丙", &err), "删除丙");
+        expect(bot.activePersona() == "甲", "删掉当前人格后回落到第一个");
+        expect(bot.personas().size() == 2, "剩两个人格");
+        expect(bot.deletePersona("甲", &err), "还能再删一个");
+        expect(!bot.deletePersona("乙", &err) && !err.empty(), "只剩一个时不允许删（给原因）");
+    }
+
+    std::cout << "\n=== 人格：兜底与持久化 ===\n";
+    {
+        AgentOptions o;
+        o.llm.api_key = "sk-test";
+        o.system_prompt = "只有提示词，没有 personas";
+        Agent bot(o);
+        expect(bot.personas().size() == 1, "自动生成默认人格");
+        expect(bot.activePersona() == std::string(kDefaultPersonaName), "默认人格名正确");
+
+        const auto dir = std::filesystem::temp_directory_path() / "rucheng_persona_test";
+        std::error_code ec;
+        std::filesystem::remove_all(dir, ec);
+        std::filesystem::create_directories(dir, ec);
+        const std::string path = (dir / "config.json").string();
+        {
+            std::ofstream out(path);
+            out << R"({"model":"m","api_key":"k","personas":[{"name":"旧","system_prompt":"旧提示"}]})";
+        }
+        std::string err;
+        std::vector<Persona> list{Persona{"甲", "一", "你是甲。"}, Persona{"乙", "二", "你是乙。"}};
+        expect(savePersonas(path, list, "乙", &err), "写回配置文件");
+        {
+            std::ifstream in(path);
+            nlohmann::json j;
+            in >> j;
+            expect(j.value("model", "") == "m", "保留文件里原有字段");
+            expect(j.value("persona", "") == "乙", "写入当前人格");
+            expect(j["personas"].size() == 2, "写入全部人格");
+        }
+        AgentOptions re;
+        re.llm.api_key = "sk-test";
+        expect(loadConfigFile(re, path, &err), "重新加载配置文件");
+        expect(re.personas.size() == 2, "重新加载后人格数正确");
+        expect(re.active_persona == "乙", "重新加载后当前人格正确");
+        expect(re.system_prompt == "你是乙。", "重新加载后提示词跟随人格");
+        Agent bot2(re);
+        expect(bot2.activePersona() == "乙", "Agent 按加载的配置激活人格");
+        expect(bot2.history()[0]["content"].get<std::string>().find("你是乙") != std::string::npos,
+               "加载后 system 消息是乙的提示词");
+        std::filesystem::remove_all(dir, ec);
     }
 
     std::cout << "\n" << (failures == 0 ? "全部通过 ✅" : "有失败 ❌")

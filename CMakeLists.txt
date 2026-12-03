@@ -64,6 +64,7 @@ add_library(agent_core STATIC
   src/platform.cpp
   src/updater.cpp
   src/sandbox.cpp
+  src/persona.cpp
   src/skills.cpp
   src/shell.cpp
   src/file_write.cpp

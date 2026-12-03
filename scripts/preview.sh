@@ -27,6 +27,11 @@ config = {
     "history_size": 9,
     "version": "0.4.0",
     "permission": "standard",
+    "persona": "如承",
+    "personas": [
+        {"name": "如承", "description": "工程搭档", "system_prompt": "你是「如承」(Rucheng)，一名资深软件工程师……"},
+        {"name": "小老师", "description": "把概念讲给新手", "system_prompt": "你是小老师，用通俗比喻解释，多举例子。"},
+        {"name": "评审员", "description": "只挑毛病不给结论", "system_prompt": "你是严格的代码评审员，只提问题。"}],
     "sandbox": {"mode": "auto", "allow_network": True, "supported": True, "abi": 8,
                 "reason": "Landlock ABI v8", "writable": ["/home/wangcheng/音乐/My Agent", "/tmp"]},
     "thinking": "enabled",

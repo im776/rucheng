@@ -20,6 +20,11 @@ bool loadConfigFile(AgentOptions& opts, const std::string& path, std::string* er
 //   RUCHENG_SEARCH_PROVIDER / TAVILY_API_KEY / SEARX_URL
 void applyEnv(AgentOptions& opts);
 
+// 人格持久化：把 personas / 当前人格写回配置文件（保留文件里其余字段与注释外内容）
+// 文件不存在则新建；返回 false 时 err 里是原因
+bool savePersonas(const std::string& config_path, const std::vector<Persona>& personas,
+                  const std::string& active, std::string* err);
+
 // 服务商档案相关
 std::vector<std::string> providerNames(const AgentOptions& opts);
 // 把某个档案设为当前生效配置；名字不存在返回 false

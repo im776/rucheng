@@ -340,6 +340,7 @@
   }
   .uibadge.warn { color: #b45309; border-color: #f0c98a; background: #fff8ec; }
   .uibadge.danger { color: var(--red); border-color: #f0c2bd; background: #fff6f5; }
+  .composer .row select.persona { max-width: 96px; }
   .uihint { font-size: 11px; color: var(--text-3); cursor: pointer; }
   .uihint:hover { color: var(--text-2); }
   .uihint .sbx-ok { color: var(--text-3); }
@@ -701,8 +702,19 @@
       <div class="hint" id="setSandboxHint">—</div>
     </div>
     <div class="field">
-      <label data-i18n="prompt">系统提示词</label>
-      <textarea id="setPrompt" spellcheck="false"></textarea>
+      <label data-i18n="personaLabel">人格</label>
+      <select id="setPersona" onchange="fillPersonaFields(this.value)"></select>
+      <div class="row2" style="margin-top:6px">
+        <button class="btn" type="button" onclick="newPersona()" data-i18n="personaNew">新建</button>
+        <button class="btn" type="button" onclick="deletePersona()" data-i18n="personaDelete">删除</button>
+      </div>
+      <input id="setPersonaName" type="text" style="margin-top:6px" placeholder="名称（唯一）" />
+      <input id="setPersonaDesc" type="text" style="margin-top:6px" placeholder="一句话说明（可选）" />
+      <textarea id="setPrompt" spellcheck="false" placeholder="这个人格的系统提示词"></textarea>
+      <div class="row2" style="margin-top:6px">
+        <button class="btn primary" type="button" onclick="savePersona()" data-i18n="personaSave">保存人格</button>
+      </div>
+      <div class="hint" id="setPersonaHint">—</div>
     </div>
     <div class="field">
       <label data-i18n="currentApi">当前生效接口</label>
@@ -732,7 +744,7 @@
 
 <div class="main">
   <div class="topbar">
-    <div class="crumb">如承 <span style="color:var(--text-3)">/</span> <b data-i18n="crumb">编码搭档</b></div>
+    <div class="crumb">如承 <span style="color:var(--text-3)">/</span> <b id="crumbPersona" data-i18n="crumb">编码搭档</b></div>
     <div class="grow"></div>
     <span class="pill" id="modelPill">正在读取配置…</span>
     <span class="pill" id="statusPill" title="点击查看日志" onclick="openLogs()"
@@ -761,6 +773,8 @@
         <button class="icon-btn" id="attachBtn" title="添加图片" data-i18n-title="attachHint" onclick="pickFiles()">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M21 12.5V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h6.5"/><path d="M18 3v6M15 6h6" stroke-linecap="round"/></svg>
         </button>
+        <select class="mini persona" id="uiPersona" title="切换人格"
+                onchange="switchPersona(this.value)"></select>
         <select class="model" id="providerSel" title="切换服务商"></select>
         <span class="rowsep"></span>
         <select class="mini" id="uiPermission" title="权限预设"
@@ -939,8 +953,8 @@ const PRESETS = [
 ];
 
 const I18N = {
-  zh: {"settings": "设置", "preset": "从预设添加（15 家常用服务商）", "presetHint": "选定后填好 base_url / 模型，再到下面填 API Key 保存即可", "provider": "服务商", "customApi": "自定义接口（OpenAI 兼容）", "model": "模型", "sampling": "采样参数", "output": "输出方式", "thinking": "思考模式", "search": "联网搜索", "prompt": "系统提示词", "currentApi": "当前生效接口", "readonly": "只读项（需改 config.json 并重启）", "about": "关于", "name": "名称", "author": "作者", "version": "版本", "runMode": "运行方式", "logs": "日志", "save": "保存", "reset": "重置", "cancel": "取消", "test": "测试连通性", "viewLogs": "查看日志", "newChat": "新对话", "sessions": "会话", "toggleSide": "显示/隐藏详情面板", "toBottom": "回到最新", "env": "环境", "workspace": "工作目录", "stream": "流式输出", "tools": "工具", "mcpServers": "MCP 服务端", "plan": "任务清单", "context": "上下文", "msgs": "消息数", "usage": "用量", "changes": "更改", "toolCalls": "工具调用", "roundTools": "本轮工具", "intro1": "我是如承，你的编程搭档。写代码、读代码、定位 bug、跑验证都可以交给我。", "intro2": "直接说需求即可。多步任务我会先列清单；需要读文件、跑命令、联网搜索或看图，我会自己调用工具。", "placeholder": "给如承发消息…（Enter 发送，Shift+Enter 换行）", "newSession": "新建 +", "noSessions": "还没有历史会话", "noPlan": "暂无计划", "tAuth": "认证失败", "tBalance": "余额不足", "tRate": "触发限流", "tNotFound": "接口地址不对", "tUpstream": "服务商故障", "tNetwork": "网络错误", "tRetry": "重试后仍失败", "tHttp": "请求被拒绝", "tUnknown": "请求失败", "copyDiag": "复制诊断信息", "retry": "重试", "copy": "复制", "done": "已完成", "thinkingNow": "思考中", "crumb": "编码搭档", "permHint": "只读命令自动放行 · 写/执行/联网需自确认 · 隐藏文件需认证", "ready": "就绪", "busy": "思考中…", "failed": "出错", "offline": "后端未连接", "skills": "技能", "noSkills": "还没有技能", "createSkill": "创建技能", "meta": "元技能", "collapse": "折叠", "skillPreviewHint": "只读预览 · 模型按需 use_skill 加载", "permLabel": "权限", "permReadonly": "只读", "permStandard": "标准", "permTrusted": "完全信任", "permHintReadonly": "只读模式：读文件/搜索/看图可用，写文件与命令执行全部禁用", "permHintTrusted": "⚠ 完全信任：写文件与高权限命令不再需要认证，仅在可信环境使用", "thinkLabel": "思考", "on": "开", "off": "关", "effortDefault": "强度默认", "updateAvailable": "有新版本可用", "viewRelease": "查看发布页", "thinkOn": "思考开", "thinkOff": "思考关", "sandboxLabel": "命令沙箱", "sandboxOff": "关闭", "sandboxAuto": "自动", "sandboxStrict": "强制", "sandboxNet": "允许联网", "sandboxNetOn": "允许", "sandboxNetOff": "禁止", "sandboxHintOff": "已关闭：命令与主进程同权限，可写任意路径", "sandboxHintOn": "{0} · 写入限于工作目录/临时目录/构建缓存 · 联网{1}", "sandboxHintUnsupported": "当前平台不支持沙箱：{0}（命令将{1}）", "sandboxWillRefuse": "被拒绝执行", "sandboxWillRun": "照常执行", "sandboxUnsupportedShort": "不支持", "hintSandboxOn": "沙箱限写工作目录/临时目录 · 联网{0}", "hintSandboxOff": "沙箱已关：命令可写任意路径", "hintSandboxUnsupported": "沙箱不可用（命令将{0}）", "hintClickSettings": "点击打开设置",  "attach": "上传图片", "attachHint": "点击上传、拖入或粘贴截图", "onlyImages": "只能上传图片文件", "tooLarge": "超过 8 MB，已跳过", "imageOnlyPrompt": "看看这张图，说说你看到了什么", "remove": "移除", "dropHint": "松手添加图片"},
-  en: {"settings": "Settings", "preset": "Add from preset (15 providers)", "presetHint": "Pick one to fill base_url and model, then enter the API key and save", "provider": "Provider", "customApi": "Custom endpoint (OpenAI-compatible)", "model": "Model", "sampling": "Sampling", "output": "Output", "thinking": "Reasoning", "search": "Web search", "prompt": "System prompt", "currentApi": "Active endpoint", "readonly": "Read-only (edit config.json + restart)", "about": "About", "name": "Name", "author": "Author", "version": "Version", "runMode": "Runtime", "logs": "Logs", "save": "Save", "reset": "Reset", "cancel": "Cancel", "test": "Test connection", "viewLogs": "View logs", "newChat": "New chat", "sessions": "Sessions", "toggleSide": "Toggle details panel", "toBottom": "Jump to latest", "env": "Environment", "workspace": "Workspace", "stream": "Streaming", "tools": "Tools", "mcpServers": "MCP servers", "plan": "Plan", "context": "Context", "msgs": "Messages", "usage": "Tokens", "changes": "Changes", "toolCalls": "Tool calls", "roundTools": "This turn", "intro1": "I'm Rucheng, your coding partner. I write, read and debug code, and verify by actually running things.", "intro2": "Just tell me what you need. I plan multi-step tasks, and call tools (files, shell, search, images) on my own.", "placeholder": "Message Rucheng…  (Enter to send, Shift+Enter for newline)", "newSession": "New +", "noSessions": "No sessions yet", "noPlan": "No plan yet", "tAuth": "Authentication failed", "tBalance": "Insufficient balance", "tRate": "Rate limited", "tNotFound": "Endpoint not found", "tUpstream": "Provider error", "tNetwork": "Network error", "tRetry": "Failed after retries", "tHttp": "Request rejected", "tUnknown": "Request failed", "copyDiag": "Copy diagnostics", "retry": "Retry", "copy": "Copy", "done": "done", "thinkingNow": "Thinking", "crumb": "coding partner", "permHint": "Read-only commands auto · write/exec/network self-confirmed · hidden files need auth", "ready": "Ready", "busy": "Thinking…", "failed": "Error", "offline": "Backend offline", "skills": "Skills", "noSkills": "No skills yet", "createSkill": "Create skill", "meta": "meta", "collapse": "Collapse", "skillPreviewHint": "Read-only preview · loaded on demand via use_skill", "permLabel": "Access", "permReadonly": "Read-only", "permStandard": "Standard", "permTrusted": "Trusted", "permHintReadonly": "Read-only mode: reads, search and vision only; writes and shell disabled", "permHintTrusted": "⚠ Trusted: writes and privileged commands skip approval — trusted environments only", "thinkLabel": "Reasoning", "on": "on", "off": "off", "effortDefault": "effort: default", "updateAvailable": "Update available", "viewRelease": "View release", "thinkOn": "think on", "thinkOff": "think off", "sandboxLabel": "Command sandbox", "sandboxOff": "Off", "sandboxAuto": "Auto", "sandboxStrict": "Strict", "sandboxNet": "Allow network", "sandboxNetOn": "allowed", "sandboxNetOff": "blocked", "sandboxHintOff": "Off — commands run with the same rights as the agent itself", "sandboxHintOn": "{0} · writes limited to workspace/temp/build caches · network {1}", "sandboxHintUnsupported": "Sandbox unsupported on this platform: {0} (commands will {1})", "sandboxWillRefuse": "be refused", "sandboxWillRun": "run normally", "sandboxUnsupportedShort": "unsupported", "hintSandboxOn": "sandbox: writes to workspace/temp only · network {0}", "hintSandboxOff": "sandbox off: commands may write anywhere", "hintSandboxUnsupported": "sandbox unavailable (commands will {0})", "hintClickSettings": "Click to open settings",  "attach": "Attach image", "attachHint": "Click, drop or paste a screenshot", "onlyImages": "Only image files are supported", "tooLarge": "exceeds 8 MB, skipped", "imageOnlyPrompt": "Take a look at this image and tell me what you see", "remove": "Remove", "dropHint": "Drop to attach"},
+  zh: {"settings": "设置", "preset": "从预设添加（15 家常用服务商）", "presetHint": "选定后填好 base_url / 模型，再到下面填 API Key 保存即可", "provider": "服务商", "customApi": "自定义接口（OpenAI 兼容）", "model": "模型", "sampling": "采样参数", "output": "输出方式", "thinking": "思考模式", "search": "联网搜索", "prompt": "系统提示词", "currentApi": "当前生效接口", "readonly": "只读项（需改 config.json 并重启）", "about": "关于", "name": "名称", "author": "作者", "version": "版本", "runMode": "运行方式", "logs": "日志", "save": "保存", "reset": "重置", "cancel": "取消", "test": "测试连通性", "viewLogs": "查看日志", "newChat": "新对话", "sessions": "会话", "toggleSide": "显示/隐藏详情面板", "toBottom": "回到最新", "env": "环境", "workspace": "工作目录", "stream": "流式输出", "tools": "工具", "mcpServers": "MCP 服务端", "plan": "任务清单", "context": "上下文", "msgs": "消息数", "usage": "用量", "changes": "更改", "toolCalls": "工具调用", "roundTools": "本轮工具", "intro1": "我是如承，你的编程搭档。写代码、读代码、定位 bug、跑验证都可以交给我。", "intro2": "直接说需求即可。多步任务我会先列清单；需要读文件、跑命令、联网搜索或看图，我会自己调用工具。", "placeholder": "给如承发消息…（Enter 发送，Shift+Enter 换行）", "newSession": "新建 +", "noSessions": "还没有历史会话", "noPlan": "暂无计划", "tAuth": "认证失败", "tBalance": "余额不足", "tRate": "触发限流", "tNotFound": "接口地址不对", "tUpstream": "服务商故障", "tNetwork": "网络错误", "tRetry": "重试后仍失败", "tHttp": "请求被拒绝", "tUnknown": "请求失败", "copyDiag": "复制诊断信息", "retry": "重试", "copy": "复制", "done": "已完成", "thinkingNow": "思考中", "crumb": "编码搭档", "permHint": "只读命令自动放行 · 写/执行/联网需自确认 · 隐藏文件需认证", "ready": "就绪", "busy": "思考中…", "failed": "出错", "offline": "后端未连接", "skills": "技能", "noSkills": "还没有技能", "createSkill": "创建技能", "meta": "元技能", "collapse": "折叠", "skillPreviewHint": "只读预览 · 模型按需 use_skill 加载", "permLabel": "权限", "permReadonly": "只读", "permStandard": "标准", "permTrusted": "完全信任", "permHintReadonly": "只读模式：读文件/搜索/看图可用，写文件与命令执行全部禁用", "permHintTrusted": "⚠ 完全信任：写文件与高权限命令不再需要认证，仅在可信环境使用", "thinkLabel": "思考", "on": "开", "off": "关", "effortDefault": "强度默认", "updateAvailable": "有新版本可用", "viewRelease": "查看发布页", "thinkOn": "思考开", "thinkOff": "思考关", "sandboxLabel": "命令沙箱", "sandboxOff": "关闭", "sandboxAuto": "自动", "sandboxStrict": "强制", "sandboxNet": "允许联网", "sandboxNetOn": "允许", "sandboxNetOff": "禁止", "sandboxHintOff": "已关闭：命令与主进程同权限，可写任意路径", "sandboxHintOn": "{0} · 写入限于工作目录/临时目录/构建缓存 · 联网{1}", "sandboxHintUnsupported": "当前平台不支持沙箱：{0}（命令将{1}）", "sandboxWillRefuse": "被拒绝执行", "sandboxWillRun": "照常执行", "sandboxUnsupportedShort": "不支持", "hintSandboxOn": "沙箱限写工作目录/临时目录 · 联网{0}", "hintSandboxOff": "沙箱已关：命令可写任意路径", "hintSandboxUnsupported": "沙箱不可用（命令将{0}）", "hintClickSettings": "点击打开设置", "personaLabel": "人格", "personaNew": "新建", "personaDelete": "删除", "personaSave": "保存人格", "personaActiveHint": "当前生效的人格，改完点保存立即生效", "personaEditHint": "不是当前人格：保存后写入配置，切换过去才生效", "personaNewHint": "填名称与提示词，点「保存人格」创建", "personaSwitched": "已切换到「{0}」", "personaSaved": "人格「{0}」已保存", "personaDeleted": "已删除「{0}」", "personaNeedName": "人格名不能为空", "personaNeedPick": "先选一个人格", "personaConfirmDelete": "确定删除人格「{0}」？", "personaFail": "人格操作失败：", "personaSaveWarn": "已生效但未能写入配置文件：",  "attach": "上传图片", "attachHint": "点击上传、拖入或粘贴截图", "onlyImages": "只能上传图片文件", "tooLarge": "超过 8 MB，已跳过", "imageOnlyPrompt": "看看这张图，说说你看到了什么", "remove": "移除", "dropHint": "松手添加图片"},
+  en: {"settings": "Settings", "preset": "Add from preset (15 providers)", "presetHint": "Pick one to fill base_url and model, then enter the API key and save", "provider": "Provider", "customApi": "Custom endpoint (OpenAI-compatible)", "model": "Model", "sampling": "Sampling", "output": "Output", "thinking": "Reasoning", "search": "Web search", "prompt": "System prompt", "currentApi": "Active endpoint", "readonly": "Read-only (edit config.json + restart)", "about": "About", "name": "Name", "author": "Author", "version": "Version", "runMode": "Runtime", "logs": "Logs", "save": "Save", "reset": "Reset", "cancel": "Cancel", "test": "Test connection", "viewLogs": "View logs", "newChat": "New chat", "sessions": "Sessions", "toggleSide": "Toggle details panel", "toBottom": "Jump to latest", "env": "Environment", "workspace": "Workspace", "stream": "Streaming", "tools": "Tools", "mcpServers": "MCP servers", "plan": "Plan", "context": "Context", "msgs": "Messages", "usage": "Tokens", "changes": "Changes", "toolCalls": "Tool calls", "roundTools": "This turn", "intro1": "I'm Rucheng, your coding partner. I write, read and debug code, and verify by actually running things.", "intro2": "Just tell me what you need. I plan multi-step tasks, and call tools (files, shell, search, images) on my own.", "placeholder": "Message Rucheng…  (Enter to send, Shift+Enter for newline)", "newSession": "New +", "noSessions": "No sessions yet", "noPlan": "No plan yet", "tAuth": "Authentication failed", "tBalance": "Insufficient balance", "tRate": "Rate limited", "tNotFound": "Endpoint not found", "tUpstream": "Provider error", "tNetwork": "Network error", "tRetry": "Failed after retries", "tHttp": "Request rejected", "tUnknown": "Request failed", "copyDiag": "Copy diagnostics", "retry": "Retry", "copy": "Copy", "done": "done", "thinkingNow": "Thinking", "crumb": "coding partner", "permHint": "Read-only commands auto · write/exec/network self-confirmed · hidden files need auth", "ready": "Ready", "busy": "Thinking…", "failed": "Error", "offline": "Backend offline", "skills": "Skills", "noSkills": "No skills yet", "createSkill": "Create skill", "meta": "meta", "collapse": "Collapse", "skillPreviewHint": "Read-only preview · loaded on demand via use_skill", "permLabel": "Access", "permReadonly": "Read-only", "permStandard": "Standard", "permTrusted": "Trusted", "permHintReadonly": "Read-only mode: reads, search and vision only; writes and shell disabled", "permHintTrusted": "⚠ Trusted: writes and privileged commands skip approval — trusted environments only", "thinkLabel": "Reasoning", "on": "on", "off": "off", "effortDefault": "effort: default", "updateAvailable": "Update available", "viewRelease": "View release", "thinkOn": "think on", "thinkOff": "think off", "sandboxLabel": "Command sandbox", "sandboxOff": "Off", "sandboxAuto": "Auto", "sandboxStrict": "Strict", "sandboxNet": "Allow network", "sandboxNetOn": "allowed", "sandboxNetOff": "blocked", "sandboxHintOff": "Off — commands run with the same rights as the agent itself", "sandboxHintOn": "{0} · writes limited to workspace/temp/build caches · network {1}", "sandboxHintUnsupported": "Sandbox unsupported on this platform: {0} (commands will {1})", "sandboxWillRefuse": "be refused", "sandboxWillRun": "run normally", "sandboxUnsupportedShort": "unsupported", "hintSandboxOn": "sandbox: writes to workspace/temp only · network {0}", "hintSandboxOff": "sandbox off: commands may write anywhere", "hintSandboxUnsupported": "sandbox unavailable (commands will {0})", "hintClickSettings": "Click to open settings", "personaLabel": "Persona", "personaNew": "New", "personaDelete": "Delete", "personaSave": "Save persona", "personaActiveHint": "Active persona — saving applies immediately", "personaEditHint": "Not active: saves to config, takes effect once you switch to it", "personaNewHint": "Enter a name and prompt, then Save persona", "personaSwitched": "Switched to \"{0}\"", "personaSaved": "Persona \"{0}\" saved", "personaDeleted": "Deleted \"{0}\"", "personaNeedName": "Persona name is required", "personaNeedPick": "Pick a persona first", "personaConfirmDelete": "Delete persona \"{0}\"?", "personaFail": "Persona action failed: ", "personaSaveWarn": "Applied but not persisted: ",  "attach": "Attach image", "attachHint": "Click, drop or paste a screenshot", "onlyImages": "Only image files are supported", "tooLarge": "exceeds 8 MB, skipped", "imageOnlyPrompt": "Take a look at this image and tell me what you see", "remove": "Remove", "dropHint": "Drop to attach"},
 };
 const ERR_HINTS = {
   zh: {"auth": "API Key 无效或没有权限：检查设置里的 API Key / 服务商是否正确", "balance": "账户余额不足，请到服务商后台充值", "rate_limit": "触发限流：稍等几秒再试，或降低上下文长度", "not_found": "接口地址或路径不对：base_url 是否含 /v1、path 是否为 /chat/completions", "upstream": "服务商侧故障，稍后重试；已自动重试过若干次", "network": "连不上服务端：检查网络/代理，或服务商地址是否可达", "retry_exhausted": "多次重试仍失败，详见原始错误", "http": "请求被拒绝，详情见下方响应体", "unknown": "请求失败"},
@@ -1492,6 +1506,7 @@ function renderConfig(cfg) {
   $('promptBox').textContent = (cfg.system_prompt || '').slice(0, 400);
   $('toolTags').innerHTML = (cfg.tools || []).map(t => `<span>${escapeHtml(t)}</span>`).join('');
 
+  renderPersonaSelects(cfg);
   {
     // 详情面板「环境 › 命令沙箱」：直接反映服务端当前状态
     const envSbx = $('envSandbox');
@@ -2126,7 +2141,6 @@ function loadSettings() {
     sSel.appendChild(opt);
   });
   $('setSearchN').value = (cfg.search && cfg.search.max_results) || 5;
-  $('setPrompt').value = cfg.system_prompt || '';
   const sbx = cfg.sandbox || {};
   const sbxSel = $('setSandbox');
   if (sbxSel) sbxSel.value = sbx.mode || 'auto';
@@ -2247,6 +2261,125 @@ function syncQuickControls(cfg) {
   }
 }
 
+// ---------------------------------------------------------------------------
+// 人格：切换 / 新建 / 改名 / 删除（改动会写回 config.json）
+// ---------------------------------------------------------------------------
+function personaNames() {
+  return ((state.config && state.config.personas) || []).map(p => p.name);
+}
+
+function renderPersonaSelects(cfg) {
+  const list = cfg.personas || [];
+  const active = cfg.persona || (list[0] && list[0].name) || '';
+  const quick = $('uiPersona');
+  if (quick) {
+    quick.innerHTML = list.map(p =>
+      `<option value="${escapeHtml(p.name)}"${p.name === active ? ' selected' : ''}>${escapeHtml(p.name)}</option>`
+    ).join('') || '<option>—</option>';
+    quick.value = active;
+  }
+  const sel = $('setPersona');
+  if (sel) {
+    sel.innerHTML = list.map(p =>
+      `<option value="${escapeHtml(p.name)}"${p.name === active ? ' selected' : ''}>${escapeHtml(p.name)}${p.description ? ' · ' + escapeHtml(p.description) : ''}</option>`
+    ).join('');
+    sel.value = active;
+  }
+  const crumb = $('crumbPersona');
+  if (crumb) {
+    // 人格名和产物同名时不重复显示
+    crumb.textContent = (active && active !== '如承') ? active : t('crumb');
+  }
+  fillPersonaFields(active);
+}
+
+// 把某个人格的字段填进设置面板
+function fillPersonaFields(name) {
+  const list = (state.config && state.config.personas) || [];
+  const p = list.find(x => x.name === name);
+  const isActive = (state.config && state.config.persona) === name;
+  if ($('setPersonaName')) $('setPersonaName').value = p ? p.name : '';
+  if ($('setPersonaDesc')) $('setPersonaDesc').value = p ? (p.description || '') : '';
+  if ($('setPrompt')) {
+    $('setPrompt').value = p ? (p.system_prompt || '') : '';
+  }
+  const hint = $('setPersonaHint');
+  if (hint) {
+    hint.textContent = isActive ? t('personaActiveHint')
+                                : (p ? t('personaEditHint') : t('personaNewHint'));
+  }
+}
+
+function newPersona() {
+  const sel = $('setPersona');
+  if (sel) sel.value = '';
+  if ($('setPersonaName')) $('setPersonaName').value = '';
+  if ($('setPersonaDesc')) $('setPersonaDesc').value = '';
+  if ($('setPrompt')) $('setPrompt').value = '';
+  const hint = $('setPersonaHint');
+  if (hint) hint.textContent = t('personaNewHint');
+  if ($('setPersonaName')) $('setPersonaName').focus();
+}
+
+async function personaApi(payload) {
+  const res = await fetch('/api/persona', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  const j = await res.json().catch(() => ({}));
+  if (!res.ok || j.ok === false) throw new Error(j.error || ('HTTP ' + res.status));
+  if (j.saved === false) toast(t('personaSaveWarn') + (j.warning || ''));
+  return j;
+}
+
+async function switchPersona(name) {
+  if (!name) return;
+  try {
+    await personaApi({ action: 'switch', name });
+    await loadConfig();
+    toast(t('personaSwitched').replace('{0}', name));
+  } catch (e) {
+    toast(t('personaFail') + e.message);
+    await loadConfig();
+  }
+}
+
+async function savePersona() {
+  const name = ($('setPersonaName') && $('setPersonaName').value || '').trim();
+  if (!name) { toast(t('personaNeedName')); return; }
+  const old = ($('setPersona') && $('setPersona').value) || '';
+  const payload = {
+    action: 'save',
+    name,
+    description: ($('setPersonaDesc') && $('setPersonaDesc').value || '').trim(),
+    system_prompt: ($('setPrompt') && $('setPrompt').value) || '',
+  };
+  if (old && old !== name) payload.old_name = old;
+  try {
+    await personaApi(payload);
+    // 新建或改名后顺手切过去，省一次点击
+    if (!old || old !== name) await personaApi({ action: 'switch', name });
+    await loadConfig();
+    toast(t('personaSaved').replace('{0}', name));
+  } catch (e) {
+    toast(t('personaFail') + e.message);
+  }
+}
+
+async function deletePersona() {
+  const name = ($('setPersona') && $('setPersona').value) || '';
+  if (!name) { toast(t('personaNeedPick')); return; }
+  if (!confirm(t('personaConfirmDelete').replace('{0}', name))) return;
+  try {
+    await personaApi({ action: 'delete', name });
+    await loadConfig();
+    toast(t('personaDeleted').replace('{0}', name));
+  } catch (e) {
+    toast(t('personaFail') + e.message);
+  }
+}
+
 async function checkUpdate() {
   try {
     const res = await fetch('/api/update');
@@ -2277,7 +2410,6 @@ async function saveSettings() {
     reasoning_effort: $('setEffort').value,
     search_provider: $('setSearch').value,
     search_max_results: Number($('setSearchN').value),
-    system_prompt: $('setPrompt').value.trim(),
     sandbox: $('setSandbox') ? $('setSandbox').value : undefined,
     sandbox_network: $('setSandboxNet') ? $('setSandboxNet').checked : undefined,
   };

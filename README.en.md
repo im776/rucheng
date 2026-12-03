@@ -49,8 +49,40 @@ Per the [official DeepSeek docs](https://api-docs.deepseek.com/quick_start/prici
 | Model | `--model` | `model` | `opts.llm.model` |
 | System prompt | `--system-prompt` / `--system-prompt-file` | `system_prompt` / `prompt` | `opts.system_prompt` |
 | Search | `--search` `--search-key` `--search-url` `--max-results` `--no-search` | `search.{provider,api_key,endpoint,max_results}` | `opts.search` |
+| Persona | `--persona` `--list-personas` | `personas` / `persona` | `opts.personas` |
 
 Sampling: `--temperature`, `--max-tokens`. Provider-specific fields pass through `extra_body`.
+
+## Personas (multiple system prompts, switchable)
+
+A persona is a named system prompt plus a one-line description. Add, edit, delete and switch at any time —
+switching replaces the system message, so **the very next turn** speaks in the new persona without restarting.
+
+```json
+{
+  "persona": "如承",
+  "personas": [
+    {"name": "如承", "description": "coding partner", "system_prompt": "You are Rucheng…"},
+    {"name": "Tutor", "description": "explains to beginners", "system_prompt": "Explain with plain analogies."},
+    {"name": "Reviewer", "description": "only finds problems", "system_prompt": "You are a strict code reviewer…"}
+  ]
+}
+```
+
+| Entry point | How |
+| --- | --- |
+| CLI | `--persona Tutor` at startup; `--list-personas` to list them |
+| Interactive | `/persona` lists, `/persona Tutor` switches |
+| Web UI | persona dropdown at the far left of the composer row; Settings → Persona to create/rename/delete/edit |
+| Config file | top-level `personas` + `persona` (the active one) |
+
+Notes:
+
+- Without `personas`, the agent derives one default persona from `system_prompt`, so old configs keep working
+- Edits made in the UI are **written back to `config.json`** (other fields preserved), so personas survive a restart;
+  if the write fails you get a warning but the change still applies
+- `--system-prompt X` overrides the active persona's prompt for this run only (never persisted)
+- Switching personas keeps the conversation history; only the system message changes
 
 ## Swappable providers
 
@@ -322,6 +354,7 @@ Layout:
 | POST | `/api/settings` | runtime settings: `base_url`/`api_key`/`path`, model, temperature, max tokens, stream, thinking, search, prompt |
 | POST | `/api/test` | probe any OpenAI-compatible endpoint (`GET {base_url}/models`) |
 | POST | `/api/provider` | switch provider |
+| POST | `/api/persona` | personas: `{"action":"switch"\|"save"\|"delete", ...}`, applied live and persisted to `config.json` |
 | GET | `/api/history` · `/api/sessions` · `POST /api/session/open` · `POST /api/session/new` | session replay and management |
 | GET | `/api/health` · `/api/logs` | health check and recent log lines |
 

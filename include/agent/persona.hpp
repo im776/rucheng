@@ -26,7 +26,7 @@ bool upsertPersona(std::vector<Persona>& list, const Persona& p);
 // 按名字删除；不存在返回 false
 bool removePersona(std::vector<Persona>& list, const std::string& name);
 
-// 默认人格名（配置里既没有 personas 也没有 persona 时使用）
+// 配置里既没有 personas 也没有 persona 时，内置人格用这个名字（与其它人格完全等价）
 inline constexpr const char* kDefaultPersonaName = "如承";
 
 // 把 [{name, description, system_prompt}] 解析成人格列表，忽略非法项

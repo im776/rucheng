@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # 生成带示例内容的预览页并截图（无需后端、无需浏览器交互，方便调样式）
-# 用法: ./scripts/preview.sh [输出图片路径] [#attach|#skills|#error|#en|#table|#history|#settings|#sbxoff]
+# 用法: ./scripts/preview.sh [输出图片路径] [#attach|#skills|#error|#en|#table|#history|#settings|#sbxoff|#persona]
 #   第二个参数是页面 hash，用来截指定状态
 set -euo pipefail
 
@@ -191,6 +191,12 @@ if (location.hash === '#attach') {
   mdA.classList.remove("cursor");
   $('statusPill').textContent = '就绪';
   document.getElementById('chat').scrollTop = document.getElementById('chat').scrollHeight;
+}
+if (location.hash === '#persona') {
+  DEMO_CONFIG.persona = '小老师';
+  DEMO_CONFIG.system_prompt = '你是小老师，用通俗比喻解释，多举例子。';
+  renderConfig(DEMO_CONFIG);
+  $('statusPill').textContent = '就绪';
 }
 if (location.hash === '#sbxoff') {
   DEMO_CONFIG.sandbox = { mode: 'off', allow_network: true, supported: true, abi: 8, reason: 'Landlock ABI v8', writable: [] };

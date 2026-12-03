@@ -744,7 +744,7 @@
 
 <div class="main">
   <div class="topbar">
-    <div class="crumb">如承 <span style="color:var(--text-3)">/</span> <b id="crumbPersona" data-i18n="crumb">编码搭档</b></div>
+    <div class="crumb"><b id="crumbPersona">如承</b><span id="crumbRole" style="color:var(--text-3)"></span></div>
     <div class="grow"></div>
     <span class="pill" id="modelPill">正在读取配置…</span>
     <span class="pill" id="statusPill" title="点击查看日志" onclick="openLogs()"
@@ -2286,10 +2286,9 @@ function renderPersonaSelects(cfg) {
     sel.value = active;
   }
   const crumb = $('crumbPersona');
-  if (crumb) {
-    // 人格名和产物同名时不重复显示
-    crumb.textContent = (active && active !== '如承') ? active : t('crumb');
-  }
+  if (crumb) crumb.textContent = active || t('crumb');
+  const crumbRole = $('crumbRole');
+  if (crumbRole) crumbRole.textContent = ' · ' + t('crumb');
   fillPersonaFields(active);
 }
 

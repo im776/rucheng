@@ -69,14 +69,17 @@ Agent::Agent(AgentOptions opts) : opts_(std::move(opts)), llm_(opts_.llm) {
         const fs::path abs = fs::absolute(opts_.workspace_root, ec);
         if (!ec && !abs.empty()) opts_.workspace_root = abs.lexically_normal().string();
     }
-    // 人格兜底：配置里没写 personas 就用当前 system_prompt 生成一个，保证列表里始终有人格
+    // 配置里没写 personas 时，把当前 system_prompt 当作一个人格「builtin」——
+    // 它和别的人格完全等价：可改名、可改提示词、可切换、有其它人格时可删除。
+    // 名字优先用配置里的 persona，这样只写 "persona": "老王" 也能生效。
     if (opts_.personas.empty()) {
-        Persona def;
-        def.name = kDefaultPersonaName;
-        def.description = "默认人格";
-        def.system_prompt = opts_.system_prompt;
-        opts_.personas.push_back(std::move(def));
-        if (opts_.active_persona.empty()) opts_.active_persona = kDefaultPersonaName;
+        Persona builtin;
+        builtin.name = opts_.active_persona.empty() ? std::string(kDefaultPersonaName)
+                                                    : opts_.active_persona;
+        builtin.description = "工程搭档";
+        builtin.system_prompt = opts_.system_prompt;
+        opts_.personas.push_back(std::move(builtin));
+        opts_.active_persona = opts_.personas.front().name;
     }
     if (opts_.active_persona.empty() ||
         findPersona(opts_.personas, opts_.active_persona) == nullptr) {

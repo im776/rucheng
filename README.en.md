@@ -78,7 +78,10 @@ switching replaces the system message, so **the very next turn** speaks in the n
 
 Notes:
 
-- Without `personas`, the agent derives one default persona from `system_prompt`, so old configs keep working
+- **The built-in persona is a persona like any other**: without `personas`, `system_prompt` becomes one
+  persona (named "如承" by default, or whatever `"persona"` says). It can be renamed, re-prompted, switched,
+  and deleted once a second persona exists — nothing is special-cased. Saving any persona change writes it
+  into `config.json` along with the rest
 - Edits made in the UI are **written back to `config.json`** (other fields preserved), so personas survive a restart;
   if the write fails you get a warning but the change still applies
 - `--system-prompt X` overrides the active persona's prompt for this run only (never persisted)

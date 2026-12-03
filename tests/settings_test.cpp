@@ -137,8 +137,9 @@ int main() {
         o.llm.api_key = "sk-test";
         o.system_prompt = "只有提示词，没有 personas";
         Agent bot(o);
-        expect(bot.personas().size() == 1, "自动生成默认人格");
-        expect(bot.activePersona() == std::string(kDefaultPersonaName), "默认人格名正确");
+        expect(bot.personas().size() == 1, "没有 personas 时内置一个人格");
+        expect(bot.activePersona() == std::string(kDefaultPersonaName), "内置人格名正确");
+        expect(!bot.personas()[0].description.empty(), "内置人格也有说明（不特殊对待）");
 
         const auto dir = std::filesystem::temp_directory_path() / "rucheng_persona_test";
         std::error_code ec;
@@ -170,6 +171,45 @@ int main() {
         expect(bot2.activePersona() == "乙", "Agent 按加载的配置激活人格");
         expect(bot2.history()[0]["content"].get<std::string>().find("你是乙") != std::string::npos,
                "加载后 system 消息是乙的提示词");
+        std::filesystem::remove_all(dir, ec);
+    }
+
+
+    std::cout << "\n=== 内置人格与其它人格等价 ===\n";
+    {
+        // 只写 "persona": "老王"（没有 personas）时，内置人格就叫老王
+        const auto dir = std::filesystem::temp_directory_path() / "rucheng_persona_named";
+        std::error_code ec;
+        std::filesystem::remove_all(dir, ec);
+        std::filesystem::create_directories(dir, ec);
+        const std::string path = (dir / "config.json").string();
+        {
+            std::ofstream out(path);
+            out << R"({"api_key":"k","system_prompt":"我是老王的提示词","persona":"老王"})";
+        }
+        AgentOptions o;
+        std::string err;
+        expect(loadConfigFile(o, path, &err), "加载只有 persona 的配置");
+        Agent bot(o);
+        expect(bot.personas().size() == 1, "内置人格只有 1 个");
+        expect(bot.activePersona() == "老王", "内置人格沿用 persona 名字");
+        expect(bot.options().system_prompt == "我是老王的提示词", "提示词来自 system_prompt");
+
+        // 内置人格能改名（等价于新增同名再删旧名）
+        expect(bot.upsertPersona(Persona{"老王（正式）", "工程搭档", "我是老王的提示词"}, &err),
+               "内置人格可以改名成新名字");
+        expect(bot.personas().size() == 2, "改名后两个名字并存");
+        expect(bot.deletePersona("老王", &err), "旧名字可以删掉");
+        expect(bot.setPersona("老王（正式）", &err), "能切到改名后的人格");
+
+        // 有第二个人格时，内置人格可以被删掉（不是特殊保护对象）
+        AgentOptions o2;
+        o2.llm.api_key = "sk-test";
+        o2.system_prompt = "内置提示词";
+        o2.personas = {Persona{"甲", "一", "你是甲。"}, Persona{"乙", "二", "你是乙。"}};
+        Agent bot2(o2);
+        expect(bot2.deletePersona("甲", &err), "普通人格可删");
+        expect(bot2.personas().size() == 1, "删完剩 1 个");
         std::filesystem::remove_all(dir, ec);
     }
 

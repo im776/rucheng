@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
 # 生成带示例内容的预览页并截图（无需后端、无需浏览器交互，方便调样式）
-# 用法: ./scripts/preview.sh [输出图片路径] [settings]
-#   第二个参数传 settings 时，额外打开设置抽屉再截图
+# 用法: ./scripts/preview.sh [输出图片路径] [settings|#attach|#skills|#error|#en|#table|#history]
+#   第二个参数是页面 hash，用来截指定状态
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 OUT="${1:-$ROOT/build/ui.png}"
-SHOW_SETTINGS="${2:-}"
+HASH="${2:-}"
+case "$HASH" in ""|\#*) ;; *) HASH="#$HASH" ;; esac
 PREVIEW_DIR="$ROOT/build/preview"
 mkdir -p "$PREVIEW_DIR"
 
@@ -25,6 +26,9 @@ config = {
     "usage": {"prompt": 12840, "completion": 1663},
     "history_size": 9,
     "version": "0.4.0",
+    "permission": "standard",
+    "thinking": "enabled",
+    "reasoning_effort": "low",
     "skills": [
         {"name": "skill-creator", "description": "创建一个新的技能包（SKILL.md），把可复用流程沉淀下来"},
         {"name": "commit-message", "description": "根据当前改动生成符合 Conventional Commits 规范的提交信息"},
@@ -159,6 +163,27 @@ if (location.hash === '#error') {
   });
   openLogs();
 }
+if (location.hash === '#attach') {
+  document.body.insertAdjacentHTML('beforeend', '<style>*{transition:none!important;animation:none!important}</style>');
+  const swatch = (c1, c2, label) => 'data:image/svg+xml;utf8,' + encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120">' +
+    '<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1">' +
+    '<stop offset="0" stop-color="' + c1 + '"/><stop offset="1" stop-color="' + c2 + '"/></linearGradient></defs>' +
+    '<rect width="120" height="120" fill="url(#g)"/>' +
+    '<text x="60" y="66" font-size="15" fill="#fff" text-anchor="middle" font-family="sans-serif">' + label + '</text></svg>');
+  clearThread();
+  state.images = [
+    { url: swatch('#2f6fed', '#7aa6ff', 'UI 截图'), name: 'settings-panel.png', size: 284 * 1024 },
+    { url: swatch('#12a150', '#63d99a', '报错'), name: 'Screenshot 2025-11-20 at 13.48.02.png', size: 1024 * 1024 },
+  ];
+  renderAttachments();
+  addUserMessage("按这两张截图把设置面板和报错卡片的间距调一下", state.images.map(i => i.url));
+  const mdA = addAgentMessage();
+  mdA.innerHTML = renderMarkdown("收到，两张图我都看了：设置面板行距偏紧，报错卡片的诊断按钮太靠边。我按 8px 栅格重排一下。");
+  mdA.classList.remove("cursor");
+  $('statusPill').textContent = '就绪';
+  document.getElementById('chat').scrollTop = document.getElementById('chat').scrollHeight;
+}
 if (location.hash === '#settings') {
   // 截图时禁用过渡动画，否则 headless 的虚拟时间会停在动画中途
   document.body.insertAdjacentHTML('beforeend', '<style>*{transition:none!important;animation:none!important}</style>');
@@ -243,5 +268,5 @@ mkdir -p "$ROOT/build/chrome-profile"
 "$CHROME" --headless=new --disable-gpu --no-sandbox \
     --user-data-dir="$ROOT/build/chrome-profile" --hide-scrollbars \
     --window-size=1440,940 --virtual-time-budget=3000 \
-    --screenshot="$OUT" "file://$PREVIEW_DIR/index.html${SHOW_SETTINGS:+#settings}" 2>/dev/null | tail -1
+    --screenshot="$OUT" "file://$PREVIEW_DIR/index.html${HASH}" 2>/dev/null | tail -1
 echo "截图: $OUT"

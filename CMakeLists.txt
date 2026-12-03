@@ -62,6 +62,7 @@ add_library(agent_core STATIC
   src/web_server.cpp
   src/mcp.cpp
   src/platform.cpp
+  src/updater.cpp
   src/skills.cpp
   src/shell.cpp
   src/file_write.cpp
@@ -180,7 +181,7 @@ target_link_libraries(skills_test PRIVATE agent_core)
 # ---------------------------------------------------------------------------
 enable_testing()
 foreach(test_name policy_test shell_exec_test batch_test provider_test interrupt_test
-                  vision_test plan_test utf8_test mcp_test skills_test)
+                  vision_test plan_test utf8_test mcp_test skills_test settings_test)
   if(TARGET ${test_name})
     add_test(NAME ${test_name} COMMAND ${test_name}
              WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}")
@@ -191,3 +192,6 @@ endforeach()
 add_test(NAME mcp_test_with_stub
          COMMAND mcp_test "${CMAKE_SOURCE_DIR}/tests/mcp_server_stub.py"
          WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}")
+
+add_executable(settings_test tests/settings_test.cpp)
+target_link_libraries(settings_test PRIVATE agent_core)

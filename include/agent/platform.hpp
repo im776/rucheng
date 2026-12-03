@@ -61,6 +61,12 @@ std::string homeDir();
 // 线程安全的本地时间：POSIX localtime_r / Windows localtime_s
 void localTime(std::time_t t, std::tm* out);
 
+// 用系统默认浏览器打开 URL（失败静默，仅返回是否成功派发）
+bool openUrl(const std::string& url);
+
+// 给文件加可执行权限（POSIX 走 chmod，Windows 无需操作，返回 true）
+bool makeExecutable(const std::string& path);
+
 // ---------------------------------------------------------------------------
 // 套接字抽象（POSIX fd / Windows SOCKET）
 // ---------------------------------------------------------------------------

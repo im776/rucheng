@@ -11,6 +11,7 @@ struct WebConfig {
     std::string host = "127.0.0.1";
     int port = 8787;
     std::string static_dir = "web";   // index.html 所在目录
+    bool open_browser = true;         // 启动后自动用系统浏览器打开
 };
 
 // 极简内嵌 HTTP 服务：托管单页前端 + SSE 流式对话

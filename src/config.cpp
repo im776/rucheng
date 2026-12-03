@@ -169,6 +169,23 @@ bool applyJson(AgentOptions& opts, const nlohmann::json& j, std::string* err) {
             opts.enable_write_tool = opts.file_write.enabled;
         }
     }
+    if (j.contains("permission") && j["permission"].is_string()) {
+        opts.permission = permissionPresetFromString(j["permission"].get<std::string>());
+        switch (opts.permission) {
+            case PermissionPreset::ReadOnly:
+                opts.enable_write_tool = false;
+                opts.enable_shell_tool = false;
+                opts.file_write.enabled = false;
+                opts.shell.enabled = false;
+                break;
+            case PermissionPreset::Trusted:
+                opts.shell.allow_high_without_approval = true;
+                opts.file_write.allow_high_without_approval = true;
+                break;
+            case PermissionPreset::Standard:
+                break;
+        }
+    }
     if (j.contains("skills")) {
         const auto& sk = j["skills"];
         if (sk.is_boolean()) {
@@ -446,9 +463,12 @@ std::string describe(const AgentOptions& opts) {
        << " / " << (opts.enable_plan_tool ? "update_plan" : "-")
        << " / MCP " << (opts.enable_mcp ? std::to_string(opts.mcp_servers.size()) + " 个服务端" : "关闭")
        << " / 技能 " << (opts.enable_skills ? opts.skills_dir : std::string("关闭")) << "\n"
-       << "  权限策略 : 只读=自动放行, 写/执行/联网=AI自行确认, "
-       << "隐藏文件写=用户认证"
-       << (opts.shell.allow_high_without_approval ? "（已放开 high，危险！）" : "") << "\n";
+       << "  权限预设 : " << toString(opts.permission) << "（"
+       << (opts.permission == PermissionPreset::ReadOnly
+               ? "仅只读工具"
+               : opts.permission == PermissionPreset::Trusted ? "高权限免认证，危险！"
+                                                             : "写/执行需自确认，隐藏文件需认证")
+       << "）\n";
     return os.str();
 }
 

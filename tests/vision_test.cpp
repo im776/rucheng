@@ -94,6 +94,19 @@ int main() {
         expect(errors.size() == 1, "错误信息被记录");
     }
 
+    std::cout << "\n=== 浏览器上传（data URL 直传）===\n";
+    {
+        std::string err;
+        const auto part = buildImagePart("data:image/png;base64,iVBORw0KGgo=", &err);
+        expect(!part.is_null(), "data URL 可直接转成图片块");
+        expect(part["image_url"].value("url", "").rfind("data:image/png", 0) == 0,
+               "URL 原样保留");
+        const auto bad = buildImagePart("data:image/png,notbase64", &err);
+        expect(bad.is_null(), "缺少 base64 的 data URL 被拒绝");
+        const auto remote = buildImagePart("https://example.com/a.png", &err);
+        expect(!remote.is_null(), "http(s) 图片地址可用");
+    }
+
     std::cout << "\n=== 体积限制 ===\n";
     {
         std::ofstream big(dir + "/big.png", std::ios::binary);
@@ -120,5 +133,23 @@ int main() {
     fs::remove_all(dir);
     std::cout << "\n" << (failures == 0 ? "全部通过 ✅" : "有失败 ❌")
               << "（失败数: " << failures << "）\n";
+    // 会话保存/接口返回时，内联图片要被替换成占位，避免 base64 撑爆
+    {
+        const std::string big = "data:image/png;base64," + std::string(9000, 'A');
+        const std::string small = "data:image/png;base64,AAAA";
+        nlohmann::json msgs = nlohmann::json::array();
+        msgs.push_back({{"role", "user"},
+                        {"content", nlohmann::json::array({
+                            {{"type", "text"}, {"text", "看图"}},
+                            {{"type", "image_url"}, {"image_url", {{"url", big}}}},
+                            {{"type", "image_url"}, {"image_url", {{"url", small}}}}})}});
+        auto out = agent::stripInlineImages(msgs);
+        const auto& parts = out[0]["content"];
+        expect(parts[1]["type"] == "text" && parts[1]["text"] == "[图片内容已省略]", "大图被替换成占位");
+        expect(parts[2]["type"] == "image_url", "小图保留");
+        expect(msgs[0]["content"][1]["type"] == "image_url", "原对象未被修改");
+        expect(out.dump().size() < 1000, "脱敏后体积很小");
+    }
+
     return failures == 0 ? 0 : 1;
 }

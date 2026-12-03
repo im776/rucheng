@@ -6,12 +6,14 @@
 #include <chrono>
 #include <memory>
 #include <string>
+#include <thread>
 
 #include "agent/agent.hpp"
 #include "agent/approval.hpp"
 #include "agent/config.hpp"
 #include "agent/interrupt.hpp"
 #include "agent/platform.hpp"
+#include "agent/updater.hpp"
 #include "agent/web_server.hpp"
 
 #ifdef HAVE_READLINE
@@ -55,7 +57,8 @@ void printUsage(const char* prog) {
         << "  --config <FILE>         JSON 配置，默认 config.json（存在则加载）\n"
         << "  --prompt <TEXT>         单次问答（非交互，高权限默认拒绝）\n"
         << "  --no-tools              关闭全部工具\n"
-        << "  --web [PORT]            启动 Web UI（默认 8787），浏览器打开 http://127.0.0.1:PORT/\n"
+        << "  --web [PORT]            启动 Web UI（默认 8787），并自动打开浏览器\n"
+        << "  --no-open               启动 Web UI 时不自动打开浏览器\n"
         << "  --show-config           打印生效配置后退出\n"
         << "\n交互命令: /reset /config /providers /provider <名> /plan /usage /audit\n"
         << "          /save [文件] /load [文件] /exit\n"
@@ -116,7 +119,11 @@ int main(int argc, char** argv) {
 
     std::string want_provider;
     bool web_mode = false;
+    bool web_open_browser = true;
     int web_port = 8787;
+    bool check_update = false;
+    bool self_update = false;
+    bool no_update_check = false;
     bool list_providers = false;
     bool test_api = false;
     for (int i = 1; i < argc; ++i) {
@@ -177,7 +184,33 @@ int main(int argc, char** argv) {
             opts.file_write.enabled = false;
         } else if (a == "--auth-token") {
             auth_token = next();
+        } else if (a == "--no-open") {
+            web_open_browser = false;
+        } else if (a == "--permission") {
+            const std::string v = next();
+            opts.permission = agent::permissionPresetFromString(v);
+            switch (opts.permission) {
+                case agent::PermissionPreset::ReadOnly:
+                    opts.enable_write_tool = false;
+                    opts.enable_shell_tool = false;
+                    opts.file_write.enabled = false;
+                    opts.shell.enabled = false;
+                    break;
+                case agent::PermissionPreset::Trusted:
+                    opts.shell.allow_high_without_approval = true;
+                    opts.file_write.allow_high_without_approval = true;
+                    break;
+                case agent::PermissionPreset::Standard:
+                    break;
+            }
+        } else if (a == "--check-update") {
+            check_update = true;
+        } else if (a == "--self-update") {
+            self_update = true;
+        } else if (a == "--no-update-check") {
+            no_update_check = true;
         } else if (a == "--allow-high") {
+            opts.permission = agent::PermissionPreset::Trusted;
             opts.shell.allow_high_without_approval = true;
             opts.file_write.allow_high_without_approval = true;
         } else if (a == "--web") {
@@ -265,6 +298,27 @@ int main(int argc, char** argv) {
         return ok ? 0 : 1;
     }
 
+    if (check_update || self_update) {
+        agent::UpdateConfig uc;
+        uc.check = true;
+        const auto info = agent::checkForUpdate(uc, "0.4.0");
+        std::cout << "当前版本: v" << info.current << "\n";
+        if (!info.error.empty() && !info.checked) {
+            std::cout << "检查失败: " << info.error << "\n";
+            return 1;
+        }
+        std::cout << "最新版本: v" << info.latest
+                  << (info.available ? "（有更新）" : "（已是最新）") << "\n";
+        if (!info.release_url.empty()) std::cout << "发布页: " << info.release_url << "\n";
+        if (self_update) {
+            std::string msg;
+            const bool ok = agent::downloadAndReplace(info, &msg);
+            std::cout << (ok ? "✓ " : "✗ ") << msg << "\n";
+            return ok ? 0 : 1;
+        }
+        return info.available ? 0 : 0;
+    }
+
     if (show_config) {
         std::cout << "生效配置:\n" << agent::describe(opts);
         return 0;
@@ -278,10 +332,24 @@ int main(int argc, char** argv) {
     if (web_mode) {
         agent::WebConfig wc;
         wc.port = web_port;
+        wc.open_browser = web_open_browser;
         wc.static_dir = (std::filesystem::path(opts.workspace_root) / "web").string();
         agent::WebServer server(opts, wc);
         server.run();
         return 0;
+    }
+
+    if (!no_update_check) {
+        // 后台静默检查，有新版本才提示一行；不阻塞启动
+        std::thread([&opts] {
+            agent::UpdateConfig uc;
+            const auto info = agent::checkForUpdate(uc, "0.4.0");
+            if (info.checked && info.available) {
+                std::cerr << "\n[提示] 有新版本 v" << info.latest << "（当前 v" << info.current
+                          << "）。运行 `" << "rucheng --self-update` 或访问 "
+                          << info.release_url << "\n";
+            }
+        }).detach();
     }
 
     agent::Agent bot(opts);

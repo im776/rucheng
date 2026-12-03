@@ -15,6 +15,16 @@
 
 namespace agent {
 
+// 权限预设：决定 Agent 拥有哪些能力（运行期可切换）
+enum class PermissionPreset {
+    ReadOnly,   // 只读：禁用写文件与命令执行
+    Standard,   // 标准（默认）：写/执行/联网需 AI 自确认，隐藏文件写入需用户认证
+    Trusted,    // 完全信任：高权限免认证（危险，仅限可信环境）
+};
+
+std::string toString(PermissionPreset p);
+PermissionPreset permissionPresetFromString(const std::string& s);
+
 // Agent 的全部可调参数：url / 模型 / 提示词 / 搜索 / 工具
 struct AgentOptions {
     LlmConfig llm;                              // 当前生效的连接参数
@@ -39,6 +49,7 @@ struct AgentOptions {
     bool enable_search_tool = true;             // web_search
     bool enable_write_tool = true;              // write_file（隐藏文件需用户认证）
     bool enable_shell_tool = true;              // run_command（分级授权）
+    PermissionPreset permission = PermissionPreset::Standard;  // 权限预设
     bool enable_plan_tool = true;               // update_plan（多步任务规划）
     bool enable_skills = true;                  // 技能（use_skill）
     std::string skills_dir = "skills";          // 技能目录
@@ -118,6 +129,9 @@ public:
     void setStreamEnabled(bool enabled);
     // 思考模式：auto（不干预）/ enabled / disabled；强度：low / high / max
     void setThinking(const std::string& mode, const std::string& effort);
+    // 切换权限预设（会重建工具表）
+    void setPermissionPreset(PermissionPreset preset);
+    PermissionPreset permissionPreset() const { return opts_.permission; }
     // 工具调用观察者：设置后不再打印到 stderr，由调用方自行处理（Web 端推流用）
     using ToolObserver = std::function<void(const std::string& name, const std::string& args,
                                             const std::string& result)>;

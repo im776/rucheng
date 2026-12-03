@@ -24,4 +24,8 @@ nlohmann::json buildUserContent(const std::string& text,
 // 输入内容里除文本外还有结构化块（图片）时，提取全部文本用于显示/统计
 std::string extractText(const nlohmann::json& content);
 
+// 去除消息里内联的图片数据（data URL），换成文字占位，避免会话文件/接口响应被 base64 撑爆。
+// 返回新的副本，原对象不改。超过 max_inline 字节的 data URL 才会被替换。
+nlohmann::json stripInlineImages(const nlohmann::json& messages, size_t max_inline = 8192);
+
 }  // namespace agent

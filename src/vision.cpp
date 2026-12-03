@@ -61,6 +61,24 @@ std::string guessMimeType(const std::string& path) {
 
 nlohmann::json buildImagePart(const std::string& path, std::string* error) {
     if (error) error->clear();
+
+    // 浏览器上传：直接是 data URL，无需读服务端文件
+    if (path.rfind("data:", 0) == 0) {
+        if (path.find(";base64,") == std::string::npos) {
+            if (error) *error = "data URL 缺少 base64 编码";
+            return nlohmann::json();
+        }
+        if (path.size() > kMaxImageBytes * 2) {
+            if (error) *error = "图片过大（base64 后超过上限）";
+            return nlohmann::json();
+        }
+        return nlohmann::json{{"type", "image_url"}, {"image_url", {{"url", path}}}};
+    }
+    // 远端图片地址
+    if (path.rfind("http://", 0) == 0 || path.rfind("https://", 0) == 0) {
+        return nlohmann::json{{"type", "image_url"}, {"image_url", {{"url", path}}}};
+    }
+
     std::error_code ec;
     const auto size = fs::file_size(path, ec);
     if (ec) {
@@ -122,6 +140,26 @@ std::string extractText(const nlohmann::json& content) {
         if (part.is_object() && part.value("type", "") == "text" && part.contains("text")) {
             if (!out.empty()) out += "\n";
             out += part["text"].get<std::string>();
+        }
+    }
+    return out;
+}
+
+nlohmann::json stripInlineImages(const nlohmann::json& messages, size_t max_inline) {
+    if (!messages.is_array()) return messages;
+    nlohmann::json out = messages;
+    for (auto& msg : out) {
+        if (!msg.is_object() || !msg.contains("content")) continue;
+        auto& content = msg["content"];
+        if (!content.is_array()) continue;
+        for (auto& part : content) {
+            if (!part.is_object()) continue;
+            if (part.value("type", "") != "image_url") continue;
+            const std::string url = part.contains("image_url") && part["image_url"].is_object()
+                                        ? part["image_url"].value("url", "")
+                                        : std::string();
+            if (url.size() <= max_inline) continue;
+            part = nlohmann::json{{"type", "text"}, {"text", "[图片内容已省略]"}};
         }
     }
     return out;

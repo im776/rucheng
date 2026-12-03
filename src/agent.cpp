@@ -9,6 +9,22 @@
 #include <vector>
 
 namespace agent {
+
+std::string toString(PermissionPreset p) {
+    switch (p) {
+        case PermissionPreset::ReadOnly: return "readonly";
+        case PermissionPreset::Trusted: return "trusted";
+        case PermissionPreset::Standard: break;
+    }
+    return "standard";
+}
+
+PermissionPreset permissionPresetFromString(const std::string& s) {
+    if (s == "readonly" || s == "read-only" || s == "read") return PermissionPreset::ReadOnly;
+    if (s == "trusted" || s == "full" || s == "allow-high") return PermissionPreset::Trusted;
+    return PermissionPreset::Standard;
+}
+
 namespace {
 
 // 判断一批工具调用是否都是只读操作（只读才允许并行，写/执行/联网保持顺序，避免冲突）
@@ -131,6 +147,38 @@ void Agent::setSampling(double temperature, int max_tokens) {
     llm_.mutableConfig().max_tokens = max_tokens;
 }
 
+void Agent::setPermissionPreset(PermissionPreset preset) {
+    opts_.permission = preset;
+    switch (preset) {
+        case PermissionPreset::ReadOnly:
+            opts_.enable_write_tool = false;
+            opts_.enable_shell_tool = false;
+            opts_.file_write.enabled = false;
+            opts_.shell.enabled = false;
+            opts_.shell.allow_high_without_approval = false;
+            opts_.file_write.allow_high_without_approval = false;
+            break;
+        case PermissionPreset::Trusted:
+            opts_.enable_write_tool = true;
+            opts_.enable_shell_tool = true;
+            opts_.file_write.enabled = true;
+            opts_.shell.enabled = true;
+            opts_.shell.allow_high_without_approval = true;
+            opts_.file_write.allow_high_without_approval = true;
+            break;
+        case PermissionPreset::Standard:
+        default:
+            opts_.enable_write_tool = true;
+            opts_.enable_shell_tool = true;
+            opts_.file_write.enabled = true;
+            opts_.shell.enabled = true;
+            opts_.shell.allow_high_without_approval = false;
+            opts_.file_write.allow_high_without_approval = false;
+            break;
+    }
+    rebuildTools();
+}
+
 void Agent::setThinking(const std::string& mode, const std::string& effort) {
     opts_.llm.thinking = mode;
     opts_.llm.reasoning_effort = effort;
@@ -178,7 +226,8 @@ nlohmann::json Agent::exportSession() const {
             {"model", opts_.llm.model},
             {"system_prompt", opts_.system_prompt},
             {"plan", plan_.toJson()},
-            {"messages", messages_}};
+            // 内联图片换成占位，避免会话文件被 base64 撑大
+            {"messages", stripInlineImages(messages_)}};
 }
 
 bool Agent::importSession(const nlohmann::json& j) {

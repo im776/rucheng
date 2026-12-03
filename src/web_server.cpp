@@ -22,6 +22,8 @@
 #include "agent/interrupt.hpp"
 #include "agent/http_client.hpp"
 #include "agent/platform.hpp"
+#include "agent/updater.hpp"
+#include "agent/vision.hpp"
 #include "agent/plan.hpp"
 #include "agent/skills.hpp"
 #include <cctype>
@@ -290,13 +292,18 @@ void WebServer::run() {
     }
     cfg_.port = bound_port;
 
-    std::cout << "如承 Web UI: http://" << cfg_.host << ":" << cfg_.port << "/\n"
+    const std::string ui_url = "http://" + cfg_.host + ":" + std::to_string(cfg_.port) + "/";
+    std::cout << "如承 Web UI: " << ui_url << "\n"
               << "  模型: " << opts_.llm.model << " @ " << opts_.llm.base_url << "\n"
               << "  日志: " << g_log_path << "（界面设置里可查看）\n"
               << "  Ctrl+C 退出\n"
               << std::flush;
     logInfo("Web UI 启动 port=" + std::to_string(cfg_.port) + " model=" + opts_.llm.model +
             " base_url=" + opts_.llm.base_url);
+    if (cfg_.open_browser) {
+        const bool ok = platform::openUrl(ui_url);
+        logInfo(std::string("自动打开浏览器: ") + (ok ? "已派发" : "失败（可用 --no-open 关闭）"));
+    }
 
     // 会话状态（单用户场景，进程内共享）
     Agent bot(opts_);
@@ -417,6 +424,15 @@ void WebServer::run() {
                 return;
             }
 
+            // ---- 检查更新 ----
+            if (req.method == "GET" && req.path == "/api/update") {
+                UpdateConfig uc;
+                const auto info = checkForUpdate(uc, kVersion);
+                respondJson(fd, 200, info.toJson());
+                ::close(fd);
+                return;
+            }
+
             // ---- 健康检查 ----
             if (req.method == "GET" && req.path == "/api/health") {
                 std::lock_guard<std::mutex> lock(bot_mutex);
@@ -426,6 +442,7 @@ void WebServer::run() {
                 respondJson(fd, 200,
                             {{"ok", true},
                              {"version", kVersion},
+                             {"permission", toString(bot.permissionPreset())},
                              {"uptime_sec", up},
                              {"port", cfg_.port},
                              {"provider", bot.options().active_provider},
@@ -470,7 +487,7 @@ void WebServer::run() {
                 std::lock_guard<std::mutex> lock(bot_mutex);
                 respondJson(fd, 200,
                             {{"id", current_session_id},
-                             {"messages", bot.history()},
+                             {"messages", stripInlineImages(bot.history())},
                              {"plan", bot.plan().toJson()},
                              {"plan_render", bot.plan().render()},
                              {"provider", bot.options().active_provider},
@@ -522,7 +539,7 @@ void WebServer::run() {
                 std::string loadErr;
                 if (loadSession(id, &loadErr)) {
                     respondJson(fd, 200, {{"ok", true}, {"id", id},
-                                          {"messages", bot.history()},
+                                          {"messages", stripInlineImages(bot.history())},
                                           {"plan", bot.plan().toJson()}});
                 } else {
                     respondJson(fd, 404, {{"ok", false}, {"error", loadErr}});
@@ -561,6 +578,7 @@ void WebServer::run() {
                 }
                 respondJson(fd, 200,
                             {{"version", kVersion},
+                             {"permission", toString(bot.permissionPreset())},
                              {"port", cfg_.port},
                              {"log_path", g_log_path},
                              {"provider", bot.options().active_provider},
@@ -706,6 +724,11 @@ void WebServer::run() {
                     }
                     bot.setThinking(mode, effort);
                     applied.push_back("thinking");
+                }
+                if (body.contains("permission") && body["permission"].is_string()) {
+                    bot.setPermissionPreset(
+                        permissionPresetFromString(body["permission"].get<std::string>()));
+                    applied.push_back("permission");
                 }
                 if (body.contains("stream") && body["stream"].is_boolean()) {
                     bot.setStreamEnabled(body["stream"].get<bool>());

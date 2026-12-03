@@ -99,6 +99,46 @@ Hot-swap at runtime from the web UI (`/provider ollama` equivalent via the sideb
 
 `custom` accepts three container shapes (`results` / `items` / `data`) and common field names.
 
+## Permission presets (three tiers)
+
+The security model is three presets instead of a pile of switches. Switchable via CLI, config file
+or the UI, effective immediately:
+
+| Preset | Tools | Privileged commands | When |
+| --- | --- | --- | --- |
+| `readonly` | read-only (read/list/search/vision/skills/plan) | **writes and shell disabled** | reviewing code, no changes allowed |
+| `standard` (default) | all | write/exec/network need **AI self-confirm**; hidden files need **user auth** | everyday work |
+| `trusted` | all | **no approval** for privileged ops | throwaway sandbox only, **not for daily use** |
+
+```bash
+./build/rucheng --permission readonly
+./build/rucheng --permission trusted      # dangerous, same as --allow-high
+```
+
+In the web UI you can switch right inside the composer's bottom row (`权限 ▾ 思考开 ▾ low ▾`); a
+warning badge appears for non-standard presets. Always enforced regardless of preset: the destructive
+command denylist, workspace boundary, per-command timeout and output cap, child-process env
+sanitization, and the audit log.
+
+## Auto-update
+
+```bash
+./build/rucheng --check-update     # query GitHub Releases and compare versions
+./build/rucheng --self-update      # download the platform binary and replace itself (.bak kept)
+./build/rucheng --no-update-check  # disable the background startup check
+```
+
+- A **background check** runs at startup (non-blocking); a single line is printed only when newer
+- The web UI shows a "new version available · view release" bar (`GET /api/update`)
+- Replacement only happens on an explicit `--self-update`, never silently
+
+## Web UI opens the browser automatically
+
+```bash
+./build/rucheng --web            # opens the default browser after binding
+./build/rucheng --web --no-open  # server only (headless / remote hosts)
+```
+
 ## Command execution & privilege tiers (`run_command` / `write_file`)
 
 | Level | Scope | Approval | Examples |
@@ -171,6 +211,11 @@ Read-only calls issued in the same turn run **in parallel**; batches containing 
 ```
 
 Images are inlined as base64 data URLs (png/jpg/webp/gif, 8MB each); `deepseek-flash` supports vision.
+
+In the Web UI you never type a path: click the **paperclip** in the composer, **drag** files onto it, or **paste**
+a screenshot with Ctrl+V. Each image becomes a **thumbnail chip** (name + size + one-click remove) above the
+textarea, and the sent thumbnails appear inside your message bubble. Images ride only the current turn; inline
+data URLs are replaced by a placeholder in session files and `/api/history` so nothing bloats with base64.
 
 ## Task planning (`update_plan`)
 

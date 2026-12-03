@@ -56,6 +56,20 @@
 - **权限绕过修复**：`find -delete`/`-exec` 误判为只读、`git config` 写入误判为只读、
   引号拼接命令名绕过黑名单
 
+### 新增（v0.4.0 之后）
+
+- **权限预设三档**：`readonly` / `standard` / `trusted`，运行期可切（CLI `--permission`、配置 `permission`、界面内联下拉）
+- **自动更新**：启动后台检查 + `--check-update` / `--self-update` / `/api/update` + 界面提示条
+- **Web UI 自动开浏览器**：`--web` 绑定成功后自动打开，`--no-open` 关闭
+- **输入框内联控件**：权限预设、思考开关、思考强度直接在对话框底部切换
+- **图片附件体验重做**：回形针选文件 / 拖拽进输入框 / Ctrl+V 粘贴截图，输入框上方显示带缩略图的附件卡片
+  （文件名、体积、一键删除），发送后缩略图直接出现在用户气泡里；单张上限 8MB
+- **图片不再撑大存档**：会话文件与 `/api/history` 中的内联 data URL 自动替换成占位文字
+- **跨平台收口**：`chmod` 收敛进 `platform::makeExecutable`，自更新路径改 `GetModuleFileNameA`，
+  `check_win32.sh` 零泄漏
+- `scripts/preview.sh` 第二参数改为页面 hash，新增 `#attach` 预览模式
+- 新增测试 `settings_test`（版本比较 / 预设解析 / 运行期切换）、`vision_test` 补 data URL 与脱敏用例
+
 ### 许可
 
 - 以 **Apache-2.0** 发布

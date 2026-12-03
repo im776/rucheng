@@ -16,6 +16,7 @@
 #include <io.h>      // _isatty / _fileno
 
 #include <cstdio>
+#include <cstdlib>
 #include <vector>
 
 namespace agent {
@@ -290,6 +291,14 @@ void localTime(std::time_t t, std::tm* out) {
     localtime_s(out, &t);
 }
 
+bool openUrl(const std::string& url) {
+    // 用 cmd 的 start 打开默认浏览器；成功与否交给系统
+    const std::string cmd = "cmd /c start \"\" \"" + url + "\"";
+    return std::system(cmd.c_str()) == 0;
+}
+
+bool makeExecutable(const std::string&) { return true; }  // Windows 不靠权限位
+
 bool isatty_stdin() { return _isatty(_fileno(stdin)) != 0; }
 
 std::string homeDir() {
@@ -310,6 +319,7 @@ std::string homeDir() {
 #include <poll.h>
 #include <signal.h>
 #include <sys/socket.h>
+#include <sys/stat.h>   // chmod（makeExecutable）
 #include <sys/wait.h>
 #include <unistd.h>
 
@@ -555,6 +565,19 @@ void netShutdownBoth(socket_t sock) { ::shutdown(sock, SHUT_RDWR); }
 void localTime(std::time_t t, std::tm* out) {
     if (out == nullptr) return;
     localtime_r(&t, out);
+}
+
+bool makeExecutable(const std::string& path) {
+    return ::chmod(path.c_str(), 0755) == 0;
+}
+
+bool openUrl(const std::string& url) {
+#ifdef __APPLE__
+    const std::string cmd = "open '" + url + "' >/dev/null 2>&1 &";
+#else
+    const std::string cmd = "xdg-open '" + url + "' >/dev/null 2>&1 &";
+#endif
+    return std::system(cmd.c_str()) == 0;
 }
 
 bool isatty_stdin() { return ::isatty(STDIN_FILENO) == 1; }

@@ -1,6 +1,6 @@
 # 如承 (Rucheng · C++)
 
-**中文** · [English](README.en.md)
+**中文** · [English](README.en.md) · [官网](https://im776.github.io/rucheng/)
 
 [![Release](https://img.shields.io/github/v/release/im776/rucheng)](https://github.com/im776/rucheng/releases/latest)
 [![CI](https://github.com/im776/rucheng/actions/workflows/ci.yml/badge.svg)](https://github.com/im776/rucheng/actions/workflows/ci.yml)

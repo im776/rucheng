@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rucheng — a C++20 agent core</title>
+<meta name="description" content="Rucheng: a C++20 agent core — an agent_core static library plus a CLI. Endpoint, model, prompt and search provider are all configurable; embedded zero-dependency web UI, Landlock command sandbox and a skills system.">
+<meta property="og:title" content="Rucheng — a C++20 agent core">
+<meta property="og:description" content="agent_core static library + CLI, embedded zero-dependency web UI, Landlock sandbox, skills. Embeddable in your own C++ program.">
+<meta property="og:image" content="img/chat.jpg">
+<link rel="icon" href="img/favicon.png">
+<link rel="apple-touch-icon" href="img/apple-touch-icon.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="nav">
+  <a class="brand" href="#top"><img src="img/icon-128.png" alt="Rucheng"> Rucheng</a>
+  <nav>
+    <a href="#features">Features</a>
+    <a href="#quickstart">Quick start</a>
+    <a href="#library">As a library</a>
+    <a href="#skills">Skills</a>
+  </nav>
+  <a class="lang" href="index.html">中文</a>
+</header>
+
+<section class="hero" id="top">
+  <img class="logo" src="img/icon-512.png" alt="Rucheng icon">
+  <h1>Rucheng</h1>
+  <div class="ver">C++20 Agent Core · v0.5.0</div>
+  <p class="lead">A C++20 agent core: an <b>agent_core</b> static library plus a CLI.<br>Endpoint, model, prompt, search provider and persona are all configurable — use it as a command-line tool, or embed it in your own C++ program.</p>
+  <div class="cta">
+    <a class="btn btn-primary" href="https://github.com/im776/rucheng">Source on GitHub</a>
+    <a class="btn btn-ghost" href="https://github.com/im776/rucheng/releases">Releases</a>
+  </div>
+  <div class="meta">
+    <span>C++20</span><span>Apache-2.0</span><span>only libcurl + nlohmann/json</span><span>Linux / macOS / Windows</span>
+  </div>
+</section>
+
+<section id="features">
+  <div class="wrap">
+    <h2 class="title">Small core, but everything is adjustable</h2>
+    <p class="sub">The built-in persona "如承" works like a senior software engineer: write code, read code, hunt bugs, run the verification.</p>
+    <div class="cards">
+      <div class="card">
+        <div class="ico">🔧</div>
+        <h3>Four things you can swap</h3>
+        <p>Endpoint URL, model, system prompt, search provider — from the command line, <code>config.json</code> or code. Sampling via <code>--temperature</code> / <code>--max-tokens</code>, and any backend-specific field passes through <code>extra_body</code>.</p>
+      </div>
+      <div class="card">
+        <div class="ico">🌐</div>
+        <h3>15 providers preset</h3>
+        <p>Ships with 15 provider profiles and defaults to <code>deepseek-flash</code>. You can also type any OpenAI-compatible <code>base_url</code> in settings, hit "test connectivity", and save it as a <code>custom</code> profile.</p>
+      </div>
+      <div class="card">
+        <div class="ico">🔒</div>
+        <h3>Landlock sandbox + 3 permission presets</h3>
+        <p>Command execution is wrapped in a Landlock sandbox by default; permissions come in three presets with graded authorisation for <code>run_command</code> / <code>write_file</code>. Skills cannot bypass authorisation either.</p>
+      </div>
+      <div class="card">
+        <div class="ico">🖥</div>
+        <h3>Embedded web UI, zero dependencies</h3>
+        <p>The C++ binary serves HTTP itself; the front end is a single <code>web/index.html</code> (no build step, no CDN). A three-column workbench: Markdown and tables, syntax highlighting + one-click copy + folding for long blocks, tool-call cards, task list, streamed output.</p>
+      </div>
+      <div class="card">
+        <div class="ico">🧩</div>
+        <h3>Skills</h3>
+        <p>Six built-in skills plus the <code>skill-creator</code> meta-skill (Rucheng writes new skills to spec). Adding one needs no code change: just <code>skills/&lt;name&gt;/SKILL.md</code>.</p>
+      </div>
+      <div class="card">
+        <div class="ico">📦</div>
+        <h3>Usable as a library</h3>
+        <p><code>agent_core</code> is a static library and <code>agent::AgentOptions</code> is all optional. One <code>run()</code> does the whole tool-call → feed-back → answer loop; there is also a one-liner <code>agent::ask()</code>.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="alt" id="quickstart">
+  <div class="wrap">
+    <h2 class="title">Quick start</h2>
+    <p class="sub">Needs g++ (C++20), CMake, libcurl and nlohmann/json — see <code>scripts/setup_deps.sh</code> in the repo.</p>
+<pre>export DEEPSEEK_API_KEY="sk-..."      <span class="c"># your own key</span>
+./scripts/build.sh                    <span class="c"># one-shot build, produces build/rucheng</span>
+
+./build/rucheng                       <span class="c"># interactive chat</span>
+./build/rucheng --prompt "what time is it?"     <span class="c"># one-shot question</span>
+./build/rucheng --model deepseek-v4-pro \
+                --system-prompt "you are a poet" \
+                --base-url https://your-gateway.example.com   <span class="c"># everything swappable</span>
+./build/rucheng --web                 <span class="c"># embedded web UI, default http://127.0.0.1:8787/</span>
+./build/search_probe "keyword" bing   <span class="c"># probe a search provider on its own</span></pre>
+    <table>
+      <tr><th>Configurable</th><th>CLI</th><th>config file</th></tr>
+      <tr><td>Endpoint URL</td><td><code class="inline">--base-url</code> <code class="inline">--provider</code></td><td><code class="inline">providers</code> / <code class="inline">base_url</code></td></tr>
+      <tr><td>Model</td><td><code class="inline">--model</code></td><td><code class="inline">model</code></td></tr>
+      <tr><td>System prompt</td><td><code class="inline">--system-prompt</code> <code class="inline">--system-prompt-file</code></td><td><code class="inline">system_prompt</code></td></tr>
+      <tr><td>Search</td><td><code class="inline">--search</code> <code class="inline">--search-key</code> <code class="inline">--no-search</code></td><td><code class="inline">search.*</code></td></tr>
+      <tr><td>Persona</td><td><code class="inline">--persona</code> <code class="inline">--list-personas</code></td><td><code class="inline">personas</code></td></tr>
+    </table>
+  </div>
+</section>
+
+<section id="shots">
+  <div class="wrap">
+    <h2 class="title">Screenshots</h2>
+    <p class="sub">Left: the embedded web UI (an Edge app-mode window, no address bar). Right: what it looks like as the AI core inside Rucheng OS.</p>
+    <div class="shots">
+      <figure class="shot"><a href="img/chat.jpg"><img src="img/chat.jpg" alt="Rucheng web UI" loading="lazy"></a>
+        <figcaption>The embedded web UI: three-column workbench, highlighted/folded code blocks, tool-call cards, context usage on the right</figcaption></figure>
+      <figure class="shot"><a href="img/desktop.jpg"><img src="img/desktop.jpg" alt="Rucheng OS desktop" loading="lazy"></a>
+        <figcaption>As the AI core of Rucheng OS: a resident taskbar search box and round R button</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<section class="alt" id="library">
+  <div class="wrap">
+    <h2 class="title">Use it as a library</h2>
+    <p class="sub"><code>add_subdirectory</code> it, or <code>cmake --install</code> and then <code>target_link_libraries(... agent_core)</code>.</p>
+<pre>#include "agent/agent.hpp"
+
+agent::AgentOptions opts;                    <span class="c">// defaults = deepseek-flash + bing search</span>
+opts.llm.base_url = "https://api.deepseek.com";
+opts.llm.model    = "deepseek-flash";
+opts.llm.api_key  = std::getenv("DEEPSEEK_API_KEY");
+opts.system_prompt = "You are a rigorous technical editor; answer with links.";
+opts.search.provider = agent::SearchProvider::Bing;
+
+agent::Agent bot(opts);
+std::cout &lt;&lt; bot.run("What is DeepSeek's latest model?");   <span class="c">// tool calls → feed-back → answer</span></pre>
+    <p class="sub" style="margin-top:18px">One-liner: <code class="inline">agent::ask("question", opts)</code>. At runtime you can also call <code class="inline">setModel</code> / <code class="inline">setBaseUrl</code> / <code class="inline">setSystemPrompt</code> / <code class="inline">setSearchConfig</code> / <code class="inline">addTool</code>. Full example: <code class="inline">examples/custom_call.cpp</code>.</p>
+  </div>
+</section>
+
+<section id="skills">
+  <div class="wrap">
+    <h2 class="title">Six built-in skills</h2>
+    <p class="sub">Pick them in the "skills" panel on the left — or leave room for your own, since <code>skill-creator</code> is a meta-skill that writes skills.</p>
+    <table>
+      <tr><th>Skill</th><th>What it does</th></tr>
+      <tr><td><code class="inline">skill-creator</code></td><td>Meta-skill: create a new skill to spec (naming / structure / acceptance)</td></tr>
+      <tr><td><code class="inline">commit-message</code></td><td>Write a Conventional Commits message</td></tr>
+      <tr><td><code class="inline">code-review</code></td><td>Review code / a diff against a checklist, reporting graded issues</td></tr>
+      <tr><td><code class="inline">release-notes</code></td><td>Turn commits into user-facing release notes</td></tr>
+      <tr><td><code class="inline">security-audit</code></td><td>Static checks for leaked secrets, dangerous calls, path boundaries, default config</td></tr>
+      <tr><td><code class="inline">explain-to-beginner</code></td><td>Rewrite technical notes for a complete beginner (an example skill Rucheng wrote itself)</td></tr>
+    </table>
+    <p class="sub" style="margin-top:22px">Also: batched and parallel tool calls, streaming with retries, context and usage accounting, image input, reasoning traces, session history, task planning via <code class="inline">update_plan</code>, MCP (Model Context Protocol), and a diagnostic system (reasons surfaced in the UI, full server logs, automatic port fallback).</p>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <div class="row">
+      <span>Rucheng · C++20 Agent Core</span>
+      <a href="https://github.com/im776/rucheng">Repository</a>
+      <a href="https://github.com/im776/rucheng/releases">Releases</a>
+      <a href="https://github.com/im776/rucheng/blob/main/README.en.md">README</a>
+      <a href="https://github.com/im776/rucheng/blob/main/CHANGELOG.md">CHANGELOG</a>
+      <a href="https://im776.github.io/ruchengos/en.html">Rucheng OS →</a>
+      <span class="sp"></span>
+      <a href="index.html">中文</a>
+    </div>
+    <p style="margin:14px 0 0; font-size:13px; color:#7b8db1">
+      Apache License 2.0 (see LICENSE / NOTICE). Rucheng OS is this core packaged into a whole desktop system.
+    </p>
+  </div>
+</footer>
+
+</body>
+</html>

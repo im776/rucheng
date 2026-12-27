@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>如承 Rucheng — C++20 Agent 内核</title>
+<meta name="description" content="如承（Rucheng）：一个 C++20 写的 Agent 内核 —— agent_core 静态库 + CLI。URL、模型、提示词、搜索源全部可自定义，内嵌零依赖 Web UI，带 Landlock 命令沙箱与技能系统。">
+<meta property="og:title" content="如承 Rucheng — C++20 Agent 内核">
+<meta property="og:description" content="agent_core 静态库 + CLI，内嵌零依赖 Web UI，Landlock 沙箱，技能系统，可作为库嵌入别的 C++ 程序。">
+<meta property="og:image" content="img/chat.jpg">
+<link rel="icon" href="img/favicon.png">
+<link rel="apple-touch-icon" href="img/apple-touch-icon.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="nav">
+  <a class="brand" href="#top"><img src="img/icon-128.png" alt="如承"> 如承 Rucheng</a>
+  <nav>
+    <a href="#features">特性</a>
+    <a href="#quickstart">快速开始</a>
+    <a href="#library">当库用</a>
+    <a href="#skills">技能</a>
+  </nav>
+  <a class="lang" href="en.html">English</a>
+</header>
+
+<section class="hero" id="top">
+  <img class="logo" src="img/icon-512.png" alt="如承图标">
+  <h1>如承 · Rucheng</h1>
+  <div class="ver">C++20 Agent Core · v0.5.0</div>
+  <p class="lead">一个 C++20 写的 Agent 内核：<b>agent_core</b> 静态库 + CLI。<br>URL、模型、提示词、搜索源、人格全部可自定义 —— 既能当命令行用，也能当库嵌进你自己的 C++ 程序。</p>
+  <div class="cta">
+    <a class="btn btn-primary" href="https://github.com/im776/rucheng">GitHub 源码</a>
+    <a class="btn btn-ghost" href="https://github.com/im776/rucheng/releases">Releases</a>
+  </div>
+  <div class="meta">
+    <span>C++20</span><span>Apache-2.0</span><span>仅依赖 libcurl + nlohmann/json</span><span>Linux / macOS / Windows</span>
+  </div>
+</section>
+
+<section id="features">
+  <div class="wrap">
+    <h2 class="title">内核不大，但每处都能改</h2>
+    <p class="sub">内置人格「如承」是一名资深软件工程师式的编程搭档 —— 默认以写代码、读代码、排查 bug、跑验证的方式工作。</p>
+    <div class="cards">
+      <div class="card">
+        <div class="ico">🔧</div>
+        <h3>四个可自定义项</h3>
+        <p>接口 URL、模型、提示词、搜索源 —— 命令行、<code>config.json</code>、代码里三处都能改；采样参数 <code>--temperature</code> / <code>--max-tokens</code>，任意后端特有字段用 <code>extra_body</code> 透传。</p>
+      </div>
+      <div class="card">
+        <div class="ico">🌐</div>
+        <h3>15 家服务商预置</h3>
+        <p>内置 15 家服务商档案，默认模型 <code>deepseek-flash</code>。也能在设置里手填任意 OpenAI 兼容 <code>base_url</code>，点「测试连通性」先验证，存成 <code>custom</code> 档案随时切回。</p>
+      </div>
+      <div class="card">
+        <div class="ico">🔒</div>
+        <h3>Landlock 沙箱 + 三档权限</h3>
+        <p>命令执行默认套 Landlock 沙箱；权限分三档预设，<code>run_command</code> / <code>write_file</code> 分级授权。技能也绕不过授权 —— 写文件仍是需要确认的级别。</p>
+      </div>
+      <div class="card">
+        <div class="ico">🖥</div>
+        <h3>内嵌 Web UI，零依赖</h3>
+        <p>C++ 二进制自己起 HTTP 服务，前端是单文件 <code>web/index.html</code>（无构建步骤、无 CDN）。三栏工作台：Markdown 与表格、代码高亮 + 一键复制 + 超长折叠、工具调用折叠卡片、任务清单、流式逐字输出。</p>
+      </div>
+      <div class="card">
+        <div class="ico">🧩</div>
+        <h3>技能系统</h3>
+        <p>6 个内置技能 + 元技能 <code>skill-creator</code>（让如承按规范自己造技能）。加技能不用改代码：<code>skills/&lt;名字&gt;/SKILL.md</code> 即可。</p>
+      </div>
+      <div class="card">
+        <div class="ico">📦</div>
+        <h3>也能当库用</h3>
+        <p><code>agent_core</code> 静态库，<code>agent::AgentOptions</code> 全是可选项；一次 <code>run()</code> 内部自动完成「工具调用 → 回灌 → 回答」，一行版 <code>agent::ask()</code>。</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="alt" id="quickstart">
+  <div class="wrap">
+    <h2 class="title">快速开始</h2>
+    <p class="sub">需要 g++（C++20）、CMake、libcurl、nlohmann/json。依赖装法见仓库 <code>scripts/setup_deps.sh</code>。</p>
+<pre>export DEEPSEEK_API_KEY="sk-..."      <span class="c"># 换成你自己的 key</span>
+./scripts/build.sh                    <span class="c"># 一键构建，产出 build/rucheng</span>
+
+./build/rucheng                       <span class="c"># 交互对话</span>
+./build/rucheng --prompt "现在几点？"  <span class="c"># 单次问答</span>
+./build/rucheng --model deepseek-v4-pro \
+                --system-prompt "你是一名诗人" \
+                --base-url https://your-gateway.example.com   <span class="c"># 全部可换</span>
+./build/rucheng --web                 <span class="c"># 内嵌 Web UI，默认 http://127.0.0.1:8787/</span>
+./build/search_probe "关键词" bing     <span class="c"># 单独测搜索源</span></pre>
+    <table>
+      <tr><th>可自定义</th><th>命令行</th><th>配置文件</th></tr>
+      <tr><td>接口 URL</td><td><code class="inline">--base-url</code> <code class="inline">--provider</code></td><td><code class="inline">providers</code> / <code class="inline">base_url</code></td></tr>
+      <tr><td>模型</td><td><code class="inline">--model</code></td><td><code class="inline">model</code></td></tr>
+      <tr><td>提示词</td><td><code class="inline">--system-prompt</code> <code class="inline">--system-prompt-file</code></td><td><code class="inline">system_prompt</code></td></tr>
+      <tr><td>搜索源</td><td><code class="inline">--search</code> <code class="inline">--search-key</code> <code class="inline">--no-search</code></td><td><code class="inline">search.*</code></td></tr>
+      <tr><td>人格</td><td><code class="inline">--persona</code> <code class="inline">--list-personas</code></td><td><code class="inline">personas</code></td></tr>
+    </table>
+  </div>
+</section>
+
+<section id="shots">
+  <div class="wrap">
+    <h2 class="title">界面</h2>
+    <p class="sub">左边是内嵌 Web UI（Edge App 模式窗口，无地址栏）；右边是它作为如承 OS 的 AI 底座时的样子。</p>
+    <div class="shots">
+      <figure class="shot"><a href="img/chat.jpg"><img src="img/chat.jpg" alt="如承 Web UI" loading="lazy"></a>
+        <figcaption>内嵌 Web UI：三栏工作台、代码块高亮与折叠、工具调用卡片、右栏上下文用量</figcaption></figure>
+      <figure class="shot"><a href="img/desktop.jpg"><img src="img/desktop.jpg" alt="如承 OS 桌面" loading="lazy"></a>
+        <figcaption>作为「如承 OS」的 AI 底座：任务栏常驻搜索框 + 圆形 R 按钮</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<section class="alt" id="library">
+  <div class="wrap">
+    <h2 class="title">当库用</h2>
+    <p class="sub"><code>add_subdirectory</code> 或 <code>cmake --install</code> 之后 <code>target_link_libraries(... agent_core)</code>。</p>
+<pre>#include "agent/agent.hpp"
+
+agent::AgentOptions opts;                    <span class="c">// 默认值 = deepseek-flash + bing 搜索</span>
+opts.llm.base_url = "https://api.deepseek.com";
+opts.llm.model    = "deepseek-flash";
+opts.llm.api_key  = std::getenv("DEEPSEEK_API_KEY");
+opts.system_prompt = "你是一名严谨的技术编辑，回答给出链接。";
+opts.search.provider = agent::SearchProvider::Bing;
+
+agent::Agent bot(opts);
+std::cout &lt;&lt; bot.run("DeepSeek 最新模型是什么？");   <span class="c">// 自动完成 工具调用 → 回灌 → 回答</span></pre>
+    <p class="sub" style="margin-top:18px">一行版 <code class="inline">agent::ask("问题", opts)</code>；运行期还能 <code class="inline">setModel</code> / <code class="inline">setBaseUrl</code> / <code class="inline">setSystemPrompt</code> / <code class="inline">setSearchConfig</code> / <code class="inline">addTool</code>。完整示例见 <code class="inline">examples/custom_call.cpp</code>。</p>
+  </div>
+</section>
+
+<section id="skills">
+  <div class="wrap">
+    <h2 class="title">内置 6 个技能</h2>
+    <p class="sub">在左栏「技能」面板里选，或者给自造技能留个位置 —— <code>skill-creator</code> 是个元技能，专门造技能。</p>
+    <table>
+      <tr><th>技能</th><th>用途</th></tr>
+      <tr><td><code class="inline">skill-creator</code></td><td>元技能：按规范创建新技能（命名 / 结构 / 验收）</td></tr>
+      <tr><td><code class="inline">commit-message</code></td><td>按 Conventional Commits 生成提交信息</td></tr>
+      <tr><td><code class="inline">code-review</code></td><td>按清单审查代码 / diff，输出分级问题</td></tr>
+      <tr><td><code class="inline">release-notes</code></td><td>把提交整理成面向用户的发布说明</td></tr>
+      <tr><td><code class="inline">security-audit</code></td><td>密钥泄漏、危险调用、路径边界、默认配置的静态检查</td></tr>
+      <tr><td><code class="inline">explain-to-beginner</code></td><td>把技术笔记改写成零基础读者能看懂的讲解（如承自己创建的示范）</td></tr>
+    </table>
+    <p class="sub" style="margin-top:22px">还有：批量与并行工具调用、流式输出与重试、上下文与用量统计、多模态看图、思维链、历史会话、任务规划 <code class="inline">update_plan</code>、MCP（Model Context Protocol）、出错时的诊断体系（界面直接给原因 + 服务端全量日志 + 端口冲突自动顺延）。</p>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <div class="row">
+      <span>如承 Rucheng · C++20 Agent Core</span>
+      <a href="https://github.com/im776/rucheng">仓库</a>
+      <a href="https://github.com/im776/rucheng/releases">Releases</a>
+      <a href="https://github.com/im776/rucheng/blob/main/README.md">README</a>
+      <a href="https://github.com/im776/rucheng/blob/main/CHANGELOG.md">CHANGELOG</a>
+      <a href="https://im776.github.io/ruchengos/">如承 OS →</a>
+      <span class="sp"></span>
+      <a href="en.html">English</a>
+    </div>
+    <p style="margin:14px 0 0; font-size:13px; color:#7b8db1">
+      Apache License 2.0（见 LICENSE / NOTICE）。如承 OS 是把这个内核装进了一整个桌面系统。
+    </p>
+  </div>
+</footer>
+
+</body>
+</html>

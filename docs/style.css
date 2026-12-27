@@ -266,3 +266,21 @@ footer .row .sp { margin-left: auto; }
   .hero { padding: 96px 0 62px; }
   section { padding: 48px 0; }
 }
+
+/* ---------- 直连备选链接（放在按钮旁边） ---------- */
+.btn-link {
+  display: inline-block;
+  margin-left: 12px;
+  font-size: 13.5px;
+  color: var(--sub);
+  border-bottom: 1px dashed var(--line);
+}
+.btn-link:hover { color: var(--blue); text-decoration: none; border-bottom-color: var(--blue); }
+
+/* 深色 hero 上的次要链接 */
+.muted-link {
+  color: #8ea6d6;
+  font-size: 13px;
+  border-bottom: 1px dashed rgba(255, 255, 255, .28);
+}
+.muted-link:hover { color: #cfe0ff; text-decoration: none; }

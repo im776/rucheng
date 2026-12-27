@@ -19,6 +19,7 @@
   <nav>
     <a href="#features">Features</a>
     <a href="#quickstart">Quick start</a>
+    <a href="#download">Download</a>
     <a href="#library">As a library</a>
     <a href="#skills">Skills</a>
   </nav>
@@ -82,7 +83,11 @@
   <div class="wrap">
     <h2 class="title">Quick start</h2>
     <p class="sub">Needs g++ (C++20), CMake, libcurl and nlohmann/json — see <code>scripts/setup_deps.sh</code> in the repo.</p>
-<pre>export DEEPSEEK_API_KEY="sk-..."      <span class="c"># your own key</span>
+<pre><span class="c"># get the code</span>
+git clone https://github.com/im776/rucheng.git
+cd rucheng
+
+export DEEPSEEK_API_KEY="sk-..."      <span class="c"># your own key</span>
 ./scripts/build.sh                    <span class="c"># one-shot build, produces build/rucheng</span>
 
 ./build/rucheng                       <span class="c"># interactive chat</span>
@@ -103,7 +108,35 @@
   </div>
 </section>
 
-<section id="shots">
+<section id="download">
+  <div class="wrap">
+    <h2 class="title">Download</h2>
+    <p class="sub">Release assets for v0.5.0. (The Chinese page also offers gh-proxy mirrors for users in mainland China.)</p>
+    <div class="dl">
+      <div class="card">
+        <h3>rucheng-linux-x86_64 <span class="tag">v0.5.0 · 1.7 MB</span></h3>
+        <p>Prebuilt binary (Linux x86_64, ELF). <code>chmod +x rucheng-linux-x86_64</code>, export <code>DEEPSEEK_API_KEY</code>, then <code>./rucheng-linux-x86_64 --web</code>. Windows builds from source — see <code>WINDOWS.md</code>.</p>
+        <div class="go"><a class="btn btn-primary" href="https://github.com/im776/rucheng/releases/download/v0.5.0/rucheng-linux-x86_64">Download</a></div>
+      </div>
+      <div class="card">
+        <h3>rucheng-0.5.0-src.tar.gz <span class="tag gray">v0.5.0 · 203 KB</span></h3>
+        <p>Source tarball — build it yourself or embed it in another C++ project. Unpack and follow "Quick start".</p>
+        <div class="go"><a class="btn btn-primary" href="https://github.com/im776/rucheng/releases/download/v0.5.0/rucheng-0.5.0-src.tar.gz">Download</a></div>
+      </div>
+      <div class="card">
+        <h3>SHA256SUMS <span class="tag gray">checksums</span></h3>
+        <p>SHA-256 of both assets; verify with <code>sha256sum -c SHA256SUMS</code>.</p>
+        <div class="go"><a class="btn btn-primary" href="https://github.com/im776/rucheng/releases/download/v0.5.0/SHA256SUMS">Download</a></div>
+      </div>
+    </div>
+    <div class="note">
+      <strong>Or just clone:</strong> <code class="inline">git clone https://github.com/im776/rucheng.git</code>.
+      All versions live under <a href="https://github.com/im776/rucheng/releases">Releases</a>.
+    </div>
+  </div>
+</section>
+
+<section class="alt" id="shots">
   <div class="wrap">
     <h2 class="title">Screenshots</h2>
     <p class="sub">Left: the embedded web UI (an Edge app-mode window, no address bar). Right: what it looks like as the AI core inside Rucheng OS.</p>
@@ -116,7 +149,7 @@
   </div>
 </section>
 
-<section class="alt" id="library">
+<section id="library">
   <div class="wrap">
     <h2 class="title">Use it as a library</h2>
     <p class="sub"><code>add_subdirectory</code> it, or <code>cmake --install</code> and then <code>target_link_libraries(... agent_core)</code>.</p>
@@ -135,7 +168,7 @@ std::cout &lt;&lt; bot.run("What is DeepSeek's latest model?");   <span class="c
   </div>
 </section>
 
-<section id="skills">
+<section class="alt" id="skills">
   <div class="wrap">
     <h2 class="title">Six built-in skills</h2>
     <p class="sub">Pick them in the "skills" panel on the left — or leave room for your own, since <code>skill-creator</code> is a meta-skill that writes skills.</p>
